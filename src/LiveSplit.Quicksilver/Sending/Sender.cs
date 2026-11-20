@@ -43,6 +43,17 @@ namespace LiveSplit.Quicksilver.Sending
         private int sentCount;
         private string sentPrint;
 
+        // A session the site refused for good (too big, malformed): not sent again, so a refusal never
+        // turns into resending the whole session at every split.
+        private SlimSession blocked;
+        private int blockedCount;
+
+        /// <summary>
+        /// Where the last send is remembered between LiveSplit restarts (game session's first clock, lines,
+        /// fingerprint), so reopening LiveSplit or the layout doesn't send a held session whole again. Null in tests.
+        /// </summary>
+        public string StateFile { get; set; }
+
         public Sender(ILinesClient client, int utcOffsetMinutes)
         {
             this.client = client;
@@ -58,6 +69,7 @@ namespace LiveSplit.Quicksilver.Sending
             startCurrent = log.Current;
             startCount = startCurrent?.Kept.Count ?? 0;
             started = true;
+            Restore(log.Current);
         }
 
         /// <summary>Send what's new. <paramref name="ended"/> when LiveSplit reset or finished the run.</summary>
@@ -76,6 +88,8 @@ namespace LiveSplit.Quicksilver.Sending
 
         private void SendSession(SlimSession session, bool ended)
         {
+            // Refused before: try again only once the session grew a lot (a new piece of the run), never every split.
+            if (session == blocked && session.Kept.Count < blockedCount + 1000) return;
             var text = session.Text;
             var print = Fingerprint(text);
             Answer answer;
@@ -104,11 +118,54 @@ namespace LiveSplit.Quicksilver.Sending
                 sent = session;
                 sentCount = session.Kept.Count;
                 sentPrint = print;
+                blocked = null;
+                Remember();
                 LastResult = "Sent at " + DateTime.Now.ToString("HH:mm:ss") + ".";
             }
             else
             {
+                // 400 and 413 won't change by asking again; 401, 429, 5xx and no answer may.
+                if (answer.Status == 400 || answer.Status == 413)
+                {
+                    blocked = session;
+                    blockedCount = session.Kept.Count;
+                }
                 LastResult = "Not sent (" + answer.Status + "): " + Json.Message(answer.Body);
+            }
+        }
+
+        private void Remember()
+        {
+            if (StateFile == null) return;
+            try
+            {
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(StateFile));
+                System.IO.File.WriteAllText(StateFile, sent.FirstClock + "\n" + sentCount + "\n" + sentPrint + "\n");
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                // Only costs a whole send after the next restart.
+            }
+        }
+
+        private void Restore(SlimSession current)
+        {
+            if (StateFile == null || current == null) return;
+            try
+            {
+                if (!System.IO.File.Exists(StateFile)) return;
+                var parts = System.IO.File.ReadAllText(StateFile).Split('\n');
+                int count;
+                if (parts.Length < 3 || parts[0] != current.FirstClock || !int.TryParse(parts[1], out count)) return;
+                if (count > current.Kept.Count) return;
+                // Held only if the site's copy is exactly these first lines.
+                if (Fingerprint(string.Concat(current.Kept.Take(count).Select(l => l + "\n"))) != parts[2]) return;
+                sent = current;
+                sentCount = count;
+                sentPrint = parts[2];
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
             }
         }
 

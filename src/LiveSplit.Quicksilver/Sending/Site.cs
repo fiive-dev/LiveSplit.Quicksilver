@@ -35,6 +35,7 @@ namespace LiveSplit.Quicksilver.Sending
             request.ContentType = "application/json";
             request.Headers[HttpRequestHeader.Authorization] = "Bearer " + k;
             request.Timeout = 30000;
+            request.AllowAutoRedirect = false;
             request.UserAgent = "LiveSplit.Quicksilver/" + typeof(Site).Assembly.GetName().Version;
             var bytes = Encoding.UTF8.GetBytes(json);
             try
@@ -52,25 +53,23 @@ namespace LiveSplit.Quicksilver.Sending
             }
         }
 
-        /// <summary>
-        /// The site's extra deny rules as one test, or a test that denies nothing when they can't be fetched:
-        /// the privacy step built into the component always applies either way.
-        /// </summary>
+        /// <summary>The site's extra deny rules as one test, or null when they can't be fetched or read.</summary>
         public static Func<string, bool> DenyRules()
         {
             try
             {
                 var request = (HttpWebRequest)WebRequest.Create(Origin + "/api/livesplit/deny-rules");
                 request.Timeout = 15000;
+                request.AllowAutoRedirect = false;
                 using (var response = (HttpWebResponse)request.GetResponse())
                 {
                     var rules = Json.Rules(Read(response).Body);
-                    return Compile(rules ?? new List<string>());
+                    return rules == null ? null : Compile(rules);
                 }
             }
             catch (WebException)
             {
-                return message => false;
+                return null;
             }
         }
 

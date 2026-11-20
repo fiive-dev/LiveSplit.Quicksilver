@@ -170,6 +170,79 @@ namespace LiveSplit.Quicksilver.Tests.Sending
         }
 
         [Test]
+        public void A_refused_session_is_not_sent_again_at_every_split()
+        {
+            var log = new LiveLog(path);
+            var site = new FakeSite();
+            var sender = new Sender(site, 0);
+            log.CatchUp();
+            sender.Start(log);
+            Write("OPEN", Agent, Load("1_1_1"));
+            log.CatchUp();
+            site.Statuses.Enqueue(413);
+            sender.Send(log, false);
+            Write(Load("1_1_2"));
+            log.CatchUp();
+            sender.Send(log, false);
+            sender.Send(log, true);
+
+            Assert.That(site.Sent, Has.Count.EqualTo(1));
+            Assert.That(sender.LastResult, Does.StartWith("Not sent (413)"));
+        }
+
+        [Test]
+        public void After_a_restart_a_held_session_goes_on_with_new_lines_only()
+        {
+            var state = Path.GetTempFileName();
+            try
+            {
+                Write("OPEN", Agent, Load("1_1_1"), "a");
+                var first = new LiveLog(path);
+                var site = new FakeSite();
+                var sender = new Sender(site, 0) { StateFile = state };
+                first.CatchUp();
+                sender.Start(first);
+                Write(Load("1_1_2"));
+                first.CatchUp();
+                sender.Send(first, false);
+                Assert.That(site.Sent[0], Does.StartWith("{\"text\""));
+
+                // LiveSplit closed and opened again; the game played on.
+                Write(Load("1_1_3"));
+                var again = new LiveLog(path);
+                var restarted = new Sender(site, 0) { StateFile = state };
+                again.CatchUp();
+                restarted.Start(again);
+                Write(Load("1_1_4"));
+                again.CatchUp();
+                restarted.Send(again, false);
+
+                Assert.That(site.Sent, Has.Count.EqualTo(2));
+                Assert.That(site.Sent[1], Does.StartWith("{\"extends\":\"" + Sender.Fingerprint(first.Current.Text) + "\""));
+            }
+            finally
+            {
+                File.Delete(state);
+            }
+        }
+
+        [Test]
+        public void A_denied_line_takes_its_party_name_with_it()
+        {
+            var deny = Site.Compile(new[] { "has been slain" });
+            var log = new LiveLog(path, deny);
+            var site = new FakeSite();
+            var sender = new Sender(site, 0);
+            log.CatchUp();
+            sender.Start(log);
+            Write("OPEN", Agent, Load("1_1_2"), ": Some_Friend has been slain.");
+            log.CatchUp();
+            sender.Send(log, false);
+
+            Assert.That(site.Sent[0], Does.Not.Contain("Some_Friend"));
+        }
+
+        [Test]
         public void A_site_rule_dotnet_cant_read_stops_every_line()
         {
             var deny = Site.Compile(new[] { "(?<unclosed" });

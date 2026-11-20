@@ -153,6 +153,7 @@ namespace LiveSplit.Quicksilver.Privacy
             message = Ipv4.Replace(message, "0.0.0.0");
             message = Ipv6.Replace(message, "::");
 
+            pendingParty.Clear();
             message = Replace(ClientTxt.LevelUp, message, m => ": " + Party(m.Groups[1].Value) + " (" + m.Groups[2].Value + ") is now level " + m.Groups[3].Value);
             message = Replace(ClientTxt.Slain, message, m => ": " + Party(m.Groups[1].Value) + " " + m.Groups[2].Value);
             message = Replace(ClientTxt.JoinedLeft, message, m =>
@@ -160,6 +161,8 @@ namespace LiveSplit.Quicksilver.Privacy
             message = Replace(Received, message, m => ": " + StandIn(m.Groups[1].Value) + " " + m.Groups[2].Value);
 
             if (Deny != null && Deny(message)) return null;
+            // A party name is kept only with a line that is sent.
+            foreach (var pair in pendingParty) current.Party[pair.Key] = pair.Value;
 
             var kept = raw.Substring(0, raw.Length - line.Message.Length) + message;
             current.Kept.Add(kept);
@@ -185,10 +188,12 @@ namespace LiveSplit.Quicksilver.Privacy
             return s;
         }
 
+        private readonly Dictionary<string, string> pendingParty = new Dictionary<string, string>();
+
         private string Party(string name)
         {
             var s = StandIn(name);
-            if (field && s != name) current.Party[s] = name;
+            if (field && s != name) pendingParty[s] = name;
             return s;
         }
 

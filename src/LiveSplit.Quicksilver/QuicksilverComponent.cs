@@ -19,7 +19,7 @@ namespace LiveSplit.Quicksilver
     {
         private readonly Settings settings = new Settings();
         private readonly LiveSplitState state;
-        private readonly BlockingCollection<bool> jobs = new BlockingCollection<bool>();
+        private readonly BlockingCollection<bool?> jobs = new BlockingCollection<bool?>();
         private readonly Thread worker;
         private SettingsControl control;
 
@@ -45,14 +45,31 @@ namespace LiveSplit.Quicksilver
 
         public override string ComponentName => "Quicksilver";
 
-        private void OnSplit(object sender, EventArgs e) => jobs.Add(state.CurrentPhase == TimerPhase.Ended);
+        private void OnSplit(object sender, EventArgs e) => Queue(state.CurrentPhase == TimerPhase.Ended);
 
-        private void OnReset(object sender, TimerPhase value) => jobs.Add(true);
+        private void OnReset(object sender, TimerPhase value) => Queue(true);
 
+        private void Queue(bool ended)
+        {
+            Add(ended);
+        }
+
+        private void Add(bool? job)
+        {
+            try
+            {
+                jobs.Add(job);
+            }
+            catch (InvalidOperationException)
+            {
+                // Disposed: the component is gone, nothing more to send.
+            }
+        }
+
+        // A null job only catches up on the log: queued when the layout's settings arrive, so the log is
+        // read once in the background before the first split, and that split sends only what's new.
         private void Work()
         {
-            // Read the log once at start, in the background, so the first split sends only what's new.
-            Run(null);
             foreach (var ended in jobs.GetConsumingEnumerable()) Run(ended);
         }
 
@@ -67,18 +84,34 @@ namespace LiveSplit.Quicksilver
                     status = "Choose your Client.txt first.";
                     return;
                 }
-                if ((DateTime.UtcNow - denyFetched).TotalHours >= 6 || deny == null)
+                if (deny == null || (DateTime.UtcNow - denyFetched).TotalHours >= 1)
                 {
-                    deny = Site.DenyRules();
-                    denyFetched = DateTime.UtcNow;
+                    // Until the site's extra rules have arrived once, nothing is read or sent: lines read
+                    // without them would stay in the session's text. Later, a failed refresh keeps the last ones.
+                    var fetched = Site.DenyRules();
+                    if (fetched != null)
+                    {
+                        deny = fetched;
+                        denyFetched = DateTime.UtcNow;
+                    }
+                    if (deny == null)
+                    {
+                        status = "Waiting to reach quicksilver.";
+                        return;
+                    }
                 }
                 if (log == null || path != logPath)
                 {
                     log = new LiveLog(path, message => deny(message));
                     logPath = path;
-                    sender = new Sender(new Site(() => key), -(int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes);
+                    sender = new Sender(new Site(() => key), -(int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes)
+                    {
+                        StateFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LiveSplit.Quicksilver", "sent.txt")
+                    };
                     log.CatchUp();
-                    sender.Start(log);
+                    // Read at load: what's in the log now was played before LiveSplit opened. Read at a
+                    // split (Client.txt was only just chosen): the current session is this run, so send it.
+                    if (ended == null) sender.Start(log);
                 }
                 if (ended == null) return;
                 log.CatchUp();
@@ -98,8 +131,15 @@ namespace LiveSplit.Quicksilver
             {
                 control = new SettingsControl(settings, () => status, k =>
                 {
-                    KeyStore.Save(k);
                     key = k.Trim();
+                    try
+                    {
+                        KeyStore.Save(k);
+                    }
+                    catch (Exception e)
+                    {
+                        status = "Couldn't save the key for next time: " + e.Message;
+                    }
                 });
             }
             return control;
@@ -107,7 +147,11 @@ namespace LiveSplit.Quicksilver
 
         public override XmlNode GetSettings(XmlDocument document) => settings.ToXml(document);
 
-        public override void SetSettings(XmlNode node) => settings.FromXml(node);
+        public override void SetSettings(XmlNode node)
+        {
+            settings.FromXml(node);
+            Add(null);
+        }
 
         public override void Update(IInvalidator invalidator, LiveSplitState state, float width, float height, LayoutMode mode)
         {

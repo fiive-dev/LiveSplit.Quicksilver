@@ -1,0 +1,9 @@
+bin/
+obj/
+lib/
+*.user
+*.suo
+.vs/
+.vscode/
+*.zip
+TestResults/

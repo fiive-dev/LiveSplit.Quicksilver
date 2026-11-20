@@ -8,6 +8,9 @@
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Privacy\*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\LiveSplit.Quicksilver\LiveSplit.Quicksilver.csproj" />
   </ItemGroup>
   <ItemGroup>

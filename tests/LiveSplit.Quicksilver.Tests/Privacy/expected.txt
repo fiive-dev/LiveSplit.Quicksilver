@@ -1,0 +1,44 @@
+=== session 2026/01/02 10:00:01 to 2026/01/02 10:00:43
+=== party player-1 Party_Pal
+2026/01/02 10:00:01 ***** LOG FILE OPENING *****
+2026/01/02 10:00:02 1274 1a2b [INFO Client 4242] [HTTP2] User agent: PoE release/tags/3.26.0 SteamWindows x64
+2026/01/02 10:00:03 1411 1a2b [INFO Client 4242] Async connecting to tor01.login.pathofexile.com
+2026/01/02 10:00:04 1548 1a2b [INFO Client 4242] Connecting to instance server at 0.0.0.0:6112
+2026/01/02 10:00:05 1685 1a2b [INFO Client 4242] Connected to :: at 00:01:53 via Core::Connect
+2026/01/02 10:00:06 1822 1a2b [DEBUG Client 4242] Generating level 1 area "1_1_1" with seed 1
+2026/01/02 10:00:07 1959 1a2b [INFO Client 4242] : You have entered The Twilight Strand.
+2026/01/02 10:00:08 2096 1a2b [INFO Client 4242] : Ruby_Runner (Witch) is now level 2
+2026/01/02 10:00:27 4699 1a2b [INFO Client 4242] Tarkleigh: Welcome to Lioneye's Watch.
+2026/01/02 10:00:28 4836 1a2b [INFO Client 4242] Brutus, the Warden: multi-word speaker stays
+2026/01/02 10:00:29 4973 1a2b [INFO Client 4242] : AFK mode is now ON.
+2026/01/02 10:00:30 5110 1a2b [INFO Client 4242] : AFK mode is now OFF.
+2026/01/02 10:00:31 5247 1a2b [DEBUG Client 4242] Generating level 2 area "1_1_2" with seed 2
+2026/01/02 10:00:32 5384 1a2b [INFO Client 4242] : player-1 has joined the area.
+2026/01/02 10:00:33 5521 1a2b [INFO Client 4242] : player-1 (Ranger) is now level 3
+2026/01/02 10:00:34 5658 1a2b [INFO Client 4242] : player-1 has been slain.
+2026/01/02 10:00:35 5795 1a2b [INFO Client 4242] : Ruby_Runner has been slain.
+2026/01/02 10:00:36 5932 1a2b [INFO Client 4242] : player-1 has left the area.
+2026/01/02 10:00:37 6069 1a2b [DEBUG Client 4242] Generating level 13 area "1_1_town" with seed 3
+2026/01/02 10:00:38 6206 1a2b [INFO Client 4242] : player-2 has joined the area.
+2026/01/02 10:00:39 6343 1a2b [INFO Client 4242] : player-2 (Duelist) is now level 50
+2026/01/02 10:00:40 6480 1a2b [INFO Client 4242] : Ruby_Runner (Witch) is now level 3
+2026/01/02 10:00:41 6617 1a2b [INFO Client 4242] : player-1 has received The Fruit.
+2026/01/02 10:00:42 6754 1a2b [INFO Client 4242] [WINDOW] Lost focus
+2026/01/02 10:00:43 6891 1a2b [INFO Client 4242] Strange: npc in both
+=== session 2026/01/02 10:00:44 to 2026/01/02 10:00:51
+=== party player-1 Party_Pal
+2026/01/02 10:00:44 ***** LOG FILE OPENING *****
+2026/01/02 10:00:45 7165 1a2b [INFO Client 4242] Async connecting to tor01.login.pathofexile.com
+2026/01/02 10:00:46 7302 1a2b [DEBUG Client 4242] Generating level 1 area "G1_1" with seed 4
+2026/01/02 10:00:47 7439 1a2b [INFO Client 4242] : Ruby_Runner (Witch) is now level 4
+2026/01/02 10:00:48 7576 1a2b [INFO Client 4242] : player-1 has joined the area.
+2026/01/02 10:00:49 7713 1a2b [INFO Client 4242] Doryani: hello
+2026/01/02 10:00:51 7987 1a2b [INFO Client 4242] : player-1 (Ranger) is now level 5
+=== session 2026/01/02 10:00:52 to 2026/01/02 10:00:58
+2026/01/02 10:00:52 ***** LOG FILE OPENING *****
+2026/01/02 10:00:53 8261 1a2b [INFO Client 4242] [HTTP2] User agent: PoE release/tags/3.26.0 SteamWindows x64
+2026/01/02 10:00:54 8398 1a2b [INFO Client 4242] Async connecting to tor01.login.pathofexile.com
+2026/01/02 10:00:55 8535 1a2b [DEBUG Client 4242] Generating level 20 area "1_3_1" with seed 5
+2026/01/02 10:00:56 8672 1a2b [INFO Client 4242] : Ruby_Renamed (Elementalist) is now level 5
+2026/01/02 10:00:57 8809 1a2b [INFO Client 4242] : Ruby_Renamed has been slain.
+2026/01/02 10:00:58 8946 1a2b [INFO Client 4242] trailing line with NUL removed and no columns

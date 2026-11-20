@@ -74,6 +74,12 @@ namespace LiveSplit.Quicksilver.Privacy
             this.own = own;
         }
 
+        /// <summary>
+        /// Extra rules from the site (quicksilver /api/livesplit/deny-rules): a line whose message, as it would be
+        /// sent, matches one is not sent. They can only remove lines.
+        /// </summary>
+        public Func<string, bool> Deny { get; set; }
+
         /// <summary>Every game session so far, including ones whose lines were all removed.</summary>
         public IReadOnlyList<SlimSession> Sessions => sessions;
 
@@ -152,6 +158,8 @@ namespace LiveSplit.Quicksilver.Privacy
             message = Replace(ClientTxt.JoinedLeft, message, m =>
                 ": " + (m.Groups[2].Value.StartsWith("has joined", StringComparison.Ordinal) ? Party(m.Groups[1].Value) : StandIn(m.Groups[1].Value)) + " " + m.Groups[2].Value);
             message = Replace(Received, message, m => ": " + StandIn(m.Groups[1].Value) + " " + m.Groups[2].Value);
+
+            if (Deny != null && Deny(message)) return null;
 
             var kept = raw.Substring(0, raw.Length - line.Message.Length) + message;
             current.Kept.Add(kept);

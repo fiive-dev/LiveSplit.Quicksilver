@@ -3,15 +3,20 @@ using System.Windows.Forms;
 
 namespace LiveSplit.Quicksilver
 {
-    /// <summary>The Layout Settings tab: where Client.txt is. Built in code, no designer file.</summary>
+    /// <summary>The Layout Settings tab: where Client.txt is, the LiveSplit key, and what was sent last. Built in code, no designer file.</summary>
     public class SettingsControl : UserControl
     {
         private readonly Settings settings;
         private readonly TextBox path = new TextBox();
+        private readonly TextBox key = new TextBox { UseSystemPasswordChar = true };
+        private readonly Label status = new Label { AutoSize = true, Anchor = AnchorStyles.Left };
+        private readonly Func<string> readStatus;
+        private readonly Timer refresh = new Timer { Interval = 1000 };
 
-        public SettingsControl(Settings settings)
+        internal SettingsControl(Settings settings, Func<string> readStatus, Action<string> saveKey)
         {
             this.settings = settings;
+            this.readStatus = readStatus;
 
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, AutoSize = true, Padding = new Padding(7) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -28,16 +33,33 @@ namespace LiveSplit.Quicksilver
             browse.Click += Browse;
             layout.Controls.Add(browse, 2, 0);
 
+            layout.Controls.Add(new Label { Text = "LiveSplit key:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 1);
+            key.Dock = DockStyle.Fill;
+            key.Text = Sending.KeyStore.Load();
+            key.TextChanged += (s, e) => saveKey(key.Text);
+            layout.Controls.Add(key, 1, 1);
+            var open = new Button { Text = "Get a key...", AutoSize = true };
+            open.Click += (s, e) => System.Diagnostics.Process.Start(Sending.Site.Origin + "/account#livesplit");
+            layout.Controls.Add(open, 2, 1);
+
             var note = new Label
             {
-                Text = "This version sends nothing. It only remembers where Client.txt is.",
+                Text = "At each split, reset and finish, your new Client.txt lines go to quicksilver, with chat, whispers,\n" +
+                       "other players' names and file paths taken out on this PC first. The key is kept for your Windows\n" +
+                       "user only, not in the layout file.",
                 AutoSize = true,
                 Anchor = AnchorStyles.Left
             };
-            layout.Controls.Add(note, 0, 1);
+            layout.Controls.Add(note, 0, 2);
             layout.SetColumnSpan(note, 3);
 
+            layout.Controls.Add(status, 0, 3);
+            layout.SetColumnSpan(status, 3);
+
             Controls.Add(layout);
+            refresh.Tick += (s, e) => status.Text = "Last send: " + this.readStatus();
+            refresh.Start();
+            status.Text = "Last send: " + readStatus();
         }
 
         private void Browse(object sender, EventArgs e)
@@ -49,6 +71,12 @@ namespace LiveSplit.Quicksilver
                     path.Text = dialog.FileName;
                 }
             }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) refresh.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

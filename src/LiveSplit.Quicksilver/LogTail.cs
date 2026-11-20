@@ -28,7 +28,11 @@ namespace LiveSplit.Quicksilver
 
         public long Offset => offset;
 
-        public List<string> ReadNewLines()
+        /// <summary>
+        /// The whole lines written since the last read, at most about <paramref name="maxBytes"/> of them at a time, so
+        /// a first read of a years-long log is taken in pieces. Call again until it returns nothing.
+        /// </summary>
+        public List<string> ReadNewLines(int maxBytes = 16 * 1024 * 1024)
         {
             var lines = new List<string>();
             if (!File.Exists(path)) return lines;
@@ -40,7 +44,7 @@ namespace LiveSplit.Quicksilver
                 if (stream.Length == offset) return lines;
 
                 stream.Seek(offset, SeekOrigin.Begin);
-                var bytes = new byte[stream.Length - offset];
+                var bytes = new byte[System.Math.Min(stream.Length - offset, maxBytes)];
                 int read = 0;
                 while (read < bytes.Length)
                 {
@@ -49,8 +53,14 @@ namespace LiveSplit.Quicksilver
                     read += n;
                 }
 
+                if (read == 0) return lines;
                 int lastNewline = System.Array.LastIndexOf(bytes, (byte)'\n', read - 1);
-                if (lastNewline < 0) return lines;
+                if (lastNewline < 0)
+                {
+                    // One line longer than a whole piece is no Client.txt line: skip it rather than stall here.
+                    if (read == maxBytes) offset += read;
+                    return lines;
+                }
 
                 var text = Encoding.UTF8.GetString(bytes, 0, lastNewline + 1);
                 offset += lastNewline + 1;

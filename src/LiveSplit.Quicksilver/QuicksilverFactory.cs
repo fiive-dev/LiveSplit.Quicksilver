@@ -11,7 +11,7 @@ namespace LiveSplit.Quicksilver
     {
         public string ComponentName => "Quicksilver";
 
-        public string Description => "Sends your Path of Exile campaign log to quicksilver. (Not ready: sends nothing yet.)";
+        public string Description => "Sends your Path of Exile Client.txt lines to quicksilver at each split, privacy-filtered on your PC. (Testing version.)";
 
         public ComponentCategory Category => ComponentCategory.Other;
 

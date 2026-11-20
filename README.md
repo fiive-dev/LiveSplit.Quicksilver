@@ -1,24 +1,33 @@
 # LiveSplit.Quicksilver
 
-A [LiveSplit](https://livesplit.org) component for Path of Exile runners. It will send your
+A [LiveSplit](https://livesplit.org) component for Path of Exile runners. It sends your
 `Client.txt` campaign lines to [quicksilver](https://quicksilver.fiive.dev) at each split and
 reset, so your run is ready to look at when you finish.
 
-> **Not ready yet.** This version sends nothing. It is the starting point for the component:
-> it loads in LiveSplit, remembers where your `Client.txt` is, and that is all.
+> **Testing version.** A few runners are trying it before Path of Exile 2's 1.0 launch.
 
 ## What it sends
 
-Today: **nothing.** The component makes no network calls.
+At each split, reset and finish, the new lines of your `Client.txt`, to `quicksilver.fiive.dev` only.
+Before anything leaves your PC, the component removes the same lines the quicksilver upload page
+removes (the code is in `src/LiveSplit.Quicksilver/Privacy/` and is tested against the page's own output):
 
-When sending is added, this section will list exactly what leaves your PC, and the code will
-match it:
+- Chat of every kind, whispers, guild lines, and lines naming other players (ignore and friends lists,
+  the ladder, failed whispers, coin flips, server messages).
+- Lines holding a Windows user path. IP addresses are blanked, and AFK autoreply text is cut.
+- Other players' names become `player-1`, `player-2`, … Party members' real names are sent beside the
+  lines so you can see who you played with; only you see them.
 
-- Only lines from your `Client.txt` that are on the keep-list in this repo (zone changes,
-  level ups, deaths and the like). Chat, whispers, guild text, other players' names, file paths
-  and IP addresses are never sent.
-- Only to `quicksilver.fiive.dev`, only while LiveSplit is running, only at a split or a reset.
-- Nothing else from your PC: no other files, no screenshots, no system details.
+Every other line is kept, so new kinds of game lines still reach the site. The site can send extra rules
+that remove more lines; it can never make the component send a line it removes. Nothing else leaves
+your PC: no other files, no screenshots, no system details.
+
+## Your key
+
+On quicksilver, open Account → LiveSplit key, press **Make a LiveSplit key**, and paste it into the
+component's settings (Edit Layout → Layout Settings → Quicksilver). The key can only add lines to your
+account. It is kept encrypted for your Windows user, not in the layout file, so sharing a layout never
+shares it. **Reset key** on the Account page cancels it.
 
 ## Install
 

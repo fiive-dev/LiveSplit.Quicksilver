@@ -8,6 +8,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Xml" />
+    <Reference Include="System.Security" />
     <!-- LiveSplit's own DLLs, copied into lib/ (see README). LiveSplit already ships them, so they are not copied out. -->
     <Reference Include="LiveSplit.Core">
       <HintPath>..\..\lib\LiveSplit.Core.dll</HintPath>

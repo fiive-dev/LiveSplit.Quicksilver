@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>LiveSplit.Quicksilver</AssemblyName>
+    <RootNamespace>LiveSplit.Quicksilver</RootNamespace>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <!-- LiveSplit's own DLLs, copied into lib/ (see README). LiveSplit already ships them, so they are not copied out. -->
+    <Reference Include="LiveSplit.Core">
+      <HintPath>..\..\lib\LiveSplit.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UpdateManager">
+      <HintPath>..\..\lib\UpdateManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LiveSplit.Quicksilver.Tests" />
+  </ItemGroup>
+</Project>

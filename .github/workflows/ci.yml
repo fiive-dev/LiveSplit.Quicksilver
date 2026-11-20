@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Get LiveSplit's DLLs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-livesplit.ps1
+      - name: Build
+        run: dotnet build -c Release -p:ContinuousIntegrationBuild=true
+      - name: Test
+        run: dotnet test -c Release --no-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dll
+          path: src/LiveSplit.Quicksilver/bin/Release/net481/LiveSplit.Quicksilver.dll
+          if-no-files-found: error
+
+  private-strings:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dll
+          path: built
+      - name: Check the repo and the DLL for private strings
+        env:
+          OWNER_NAME_PATTERN: ${{ secrets.OWNER_NAME_PATTERN }}
+        run: scripts/check-private-strings.sh built/LiveSplit.Quicksilver.dll

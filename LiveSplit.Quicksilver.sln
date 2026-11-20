@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LiveSplit.Quicksilver", "src\LiveSplit.Quicksilver\LiveSplit.Quicksilver.csproj", "{6B1F4E2A-3C1D-4E8B-9A57-1F0C2D3E4A51}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LiveSplit.Quicksilver.Tests", "tests\LiveSplit.Quicksilver.Tests\LiveSplit.Quicksilver.Tests.csproj", "{8C2A5F3B-4D2E-4F9C-8B68-2A1D3E4F5B62}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6B1F4E2A-3C1D-4E8B-9A57-1F0C2D3E4A51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B1F4E2A-3C1D-4E8B-9A57-1F0C2D3E4A51}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B1F4E2A-3C1D-4E8B-9A57-1F0C2D3E4A51}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B1F4E2A-3C1D-4E8B-9A57-1F0C2D3E4A51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8C2A5F3B-4D2E-4F9C-8B68-2A1D3E4F5B62}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8C2A5F3B-4D2E-4F9C-8B68-2A1D3E4F5B62}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8C2A5F3B-4D2E-4F9C-8B68-2A1D3E4F5B62}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8C2A5F3B-4D2E-4F9C-8B68-2A1D3E4F5B62}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

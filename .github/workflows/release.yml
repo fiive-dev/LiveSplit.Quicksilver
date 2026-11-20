@@ -1,0 +1,62 @@
+name: Release
+
+# Push a tag like v0.1.0. This builds the DLL, checks it, and opens a DRAFT release with the DLL
+# and its checksum. A person reads the draft and presses Publish; nothing goes out on its own.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Get LiveSplit's DLLs
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/fetch-livesplit.ps1
+      - name: Build and test
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          dotnet build -c Release -p:ContinuousIntegrationBuild=true -p:Version=$version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          dotnet test -c Release --no-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dll
+          path: src/LiveSplit.Quicksilver/bin/Release/net481/LiveSplit.Quicksilver.dll
+          if-no-files-found: error
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dll
+          path: out
+      - name: Check for private strings
+        env:
+          OWNER_NAME_PATTERN: ${{ secrets.OWNER_NAME_PATTERN }}
+        run: scripts/check-private-strings.sh out/LiveSplit.Quicksilver.dll
+      - name: Checksum
+        working-directory: out
+        run: sha256sum LiveSplit.Quicksilver.dll > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" out/LiveSplit.Quicksilver.dll out/SHA256SUMS.txt \
+            --draft --title "${{ github.ref_name }}" \
+            --notes "SHA-256 of LiveSplit.Quicksilver.dll: $(cut -d' ' -f1 out/SHA256SUMS.txt)"

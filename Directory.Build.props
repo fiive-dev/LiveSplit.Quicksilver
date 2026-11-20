@@ -1,0 +1,24 @@
+<Project>
+  <!-- Builds must not carry the path of the PC that built them (it holds the Windows user name). -->
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <Authors>fiive</Authors>
+    <Company>fiive</Company>
+    <Product>LiveSplit.Quicksilver</Product>
+    <Copyright>Copyright (c) 2026 fiive</Copyright>
+    <Version>0.0.1</Version>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Lets the .NET SDK build net481 without the Windows targeting pack installed. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

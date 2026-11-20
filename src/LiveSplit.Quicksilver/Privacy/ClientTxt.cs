@@ -18,31 +18,30 @@ namespace LiveSplit.Quicksilver.Privacy
     /// </summary>
     internal static class ClientTxt
     {
-        private static readonly Regex Line = new Regex(
-            @"^([0-9]{4}/[0-9][0-9]/[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]) ([0-9]+) [0-9a-f]+ \[([A-Za-z0-9_]+) Client [0-9]+\] ([^\r\n\u2028\u2029]*)$",
-            RegexOptions.CultureInvariant);
+        /// <summary>JavaScript's \S: .NET's \S differs on U+0085 and U+FEFF.</summary>
+        public const string NotSpace = "[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]";
 
-        private static readonly Regex Opening = new Regex(
-            @"^([0-9]{4}/[0-9][0-9]/[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]) \*{5} LOG FILE OPENING \*{5}$",
-            RegexOptions.CultureInvariant);
+        /// <summary>A pattern written with \S, read as JavaScript reads it.</summary>
+        public static Regex Js(string pattern, RegexOptions options = RegexOptions.None)
+        {
+            return new Regex(pattern.Replace(@"\S", NotSpace), options | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        }
 
-        private static readonly Regex UserAgentLine = new Regex(
-            @"^\[HTTP2\] User agent: PoE (release|poe2_production)/tags/(\S+)", RegexOptions.CultureInvariant);
+        private static readonly Regex Line = Js(@"^([0-9]{4}/[0-9][0-9]/[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]) ([0-9]+) [0-9a-f]+ \[([A-Za-z0-9_]+) Client [0-9]+\] ([^\r\n\u2028\u2029]*)$");
 
-        private static readonly Regex ZoneLoadLine = new Regex(
-            "^Generating level ([0-9]+) area \"([^\"]+)\"", RegexOptions.CultureInvariant);
+        private static readonly Regex Opening = Js(@"^([0-9]{4}/[0-9][0-9]/[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]) \*{5} LOG FILE OPENING \*{5}$");
 
-        public static readonly Regex LevelUp = new Regex(
-            @"^: (\S+) \(([^)]+)\) is now level ([0-9]+)$", RegexOptions.CultureInvariant);
+        private static readonly Regex UserAgentLine = Js(@"^\[HTTP2\] User agent: PoE (release|poe2_production)/tags/(\S+)");
 
-        public static readonly Regex Slain = new Regex(
-            @"^: (\S+) (has been slain\.|has committed suicide\.)$", RegexOptions.CultureInvariant);
+        private static readonly Regex ZoneLoadLine = Js("^Generating level ([0-9]+) area \"([^\"]+)\"");
 
-        public static readonly Regex JoinedLeft = new Regex(
-            @"^: (\S+) (has joined the area\.|has left the area\.)$", RegexOptions.CultureInvariant);
+        public static readonly Regex LevelUp = Js(@"^: (\S+) \(([^)]+)\) is now level ([0-9]+)$");
 
-        public static readonly Regex Login = new Regex(
-            @"^Async connecting to ([a-z]+)[0-9]*\.login\.pathofexile2?\.com", RegexOptions.CultureInvariant);
+        public static readonly Regex Slain = Js(@"^: (\S+) (has been slain\.|has committed suicide\.)$");
+
+        public static readonly Regex JoinedLeft = Js(@"^: (\S+) (has joined the area\.|has left the area\.)$");
+
+        public static readonly Regex Login = Js(@"^Async connecting to ([a-z]+)[0-9]*\.login\.pathofexile2?\.com");
 
         public static LogLine ParseLine(string line)
         {
@@ -115,8 +114,8 @@ namespace LiveSplit.Quicksilver.Privacy
             return int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out value) ? value : int.MaxValue;
         }
 
-        private static readonly Regex Poe2Area = new Regex(@"^(C_)?G[0-9]|^G_", RegexOptions.CultureInvariant);
-        private static readonly Regex Poe1Area = new Regex(@"^[0-9]_[0-9]+_", RegexOptions.CultureInvariant);
+        private static readonly Regex Poe2Area = Js(@"^(C_)?G[0-9]|^G_");
+        private static readonly Regex Poe1Area = Js(@"^[0-9]_[0-9]+_");
 
         /// <summary>Fallback game detection from an area id, for sessions without a user-agent line.</summary>
         public static string GameFromAreaId(string areaId)

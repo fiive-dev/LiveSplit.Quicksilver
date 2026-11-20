@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace LiveSplit.Quicksilver.Privacy
 {
@@ -39,8 +40,9 @@ namespace LiveSplit.Quicksilver.Privacy
         private HashSet<string> joined = new HashSet<string>();
 
         /// <summary>
-        /// Remove a renamed name as soon as its old name signs again, rather than at the end of the
-        /// log as quicksilver does. Used when lines arrive live, where there is no end to wait for.
+        /// Lines arrive live, so there is no end of the log to check a rename against: a renamed name is
+        /// never own, and stays a stand-in. The state kept is the same as for the whole log, so live
+        /// output never keeps a name the whole-log output hides.
         /// </summary>
         public bool Live { get; set; }
 
@@ -48,7 +50,9 @@ namespace LiveSplit.Quicksilver.Privacy
         public int? CreatedIn(string name)
         {
             int created;
-            return own.TryGetValue(name, out created) ? created : (int?)null;
+            if (!own.TryGetValue(name, out created)) return null;
+            if (Live && renames.Any(r => r.Name == name)) return null;
+            return created;
         }
 
         public IEnumerable<string> Names => own.Keys;
@@ -57,6 +61,18 @@ namespace LiveSplit.Quicksilver.Privacy
         public void Feed(string raw)
         {
             index++;
+            try
+            {
+                FeedLine(raw);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // A line built to make a pattern take too long names nobody.
+            }
+        }
+
+        private void FeedLine(string raw)
+        {
             if (ClientTxt.SessionOpening(raw) != null)
             {
                 session++;
@@ -138,12 +154,12 @@ namespace LiveSplit.Quicksilver.Privacy
         private void Sign(string name)
         {
             lastSign[name] = index;
-            if (Live) Finish();
         }
 
         /// <summary>
         /// A renamed character never shows its old name again: when the old name levels up or dies after
         /// the rename, the name taken for it was someone else's and stays hidden.
+        /// Called once, after the whole log; never in live mode.
         /// </summary>
         public void Finish()
         {

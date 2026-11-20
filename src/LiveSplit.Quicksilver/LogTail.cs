@@ -57,7 +57,7 @@ namespace LiveSplit.Quicksilver
                 foreach (var line in text.Split('\n'))
                 {
                     if (line.Length == 0) continue;
-                    lines.Add(line.TrimEnd('\r'));
+                    lines.Add(Privacy.ClientTxt.Clean(line));
                 }
             }
             return lines;

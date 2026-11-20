@@ -32,36 +32,33 @@ namespace LiveSplit.Quicksilver.Privacy
     /// </summary>
     internal sealed class Slimmer
     {
-        private static readonly RegexOptions Plain = RegexOptions.CultureInvariant;
-
-        private static readonly Regex SigilChat = new Regex("^[#$%&@]", Plain);
-        private static readonly Regex TaggedSpeaker = new Regex(@"^<.*> \S+: ", Plain);
-        private static readonly Regex OneWordSpeaker = new Regex(@"^(\S+): ", Plain);
-        private static readonly Regex Guild = new Regex("^(Joined guild named |Guild )", Plain);
+        private static readonly Regex SigilChat = ClientTxt.Js("^[#$%&@]");
+        private static readonly Regex TaggedSpeaker = ClientTxt.Js(@"^<.*> \S+: ");
+        private static readonly Regex OneWordSpeaker = ClientTxt.Js(@"^(\S+): ");
+        private static readonly Regex Guild = ClientTxt.Js("^(Joined guild named |Guild )");
 
         private static readonly Regex[] PlayerNames =
         {
-            new Regex(@"^: \S+ is not online\.$", Plain),
-            new Regex("^: Failed to send whisper to ", Plain),
-            new Regex("^Core::OpenVirtualKeyboard called with ", Plain),
-            new Regex(@"^: \S+ has been (added to|removed from) your ignore list\.", Plain),
-            new Regex("^: Unable to add .* to friends list", Plain),
-            new Regex(@"^: [0-9]+\. \S+ (\(Dead\) )?Level [0-9]+ ", Plain),
-            new Regex(@"^\* \(Dev\): ", Plain),
-            new Regex(@"^: \S+ flips (Heads|Tails)!$", Plain),
+            ClientTxt.Js(@"^: \S+ is not online\.$"),
+            ClientTxt.Js("^: Failed to send whisper to "),
+            ClientTxt.Js("^Core::OpenVirtualKeyboard called with "),
+            ClientTxt.Js(@"^: \S+ has been (added to|removed from) your ignore list\."),
+            ClientTxt.Js("^: Unable to add .* to friends list"),
+            ClientTxt.Js(@"^: [0-9]+\. \S+ (\(Dead\) )?Level [0-9]+ "),
+            ClientTxt.Js(@"^\* \(Dev\): "),
+            ClientTxt.Js(@"^: \S+ flips (Heads|Tails)!$"),
         };
 
-        private static readonly Regex Received = new Regex("^: (\\S+) (has received .*)$", Plain);
-        private static readonly Regex UserPath = new Regex(@"[A-Za-z]:[\\/]Users[\\/]|/home/|/Users/", Plain);
-        private static readonly Regex Ipv4 = new Regex(@"(?<![A-Za-z0-9_])[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![A-Za-z0-9_])", Plain);
+        private static readonly Regex Received = ClientTxt.Js("^: (\\S+) (has received .*)$");
+        private static readonly Regex UserPath = ClientTxt.Js(@"[A-Za-z]:[\\/]Users[\\/]|/home/|/Users/");
+        private static readonly Regex Ipv4 = ClientTxt.Js(@"(?<![A-Za-z0-9_])[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![A-Za-z0-9_])");
 
         // Hex groups joined by colons: either with :: or with at least four groups, so clock times
         // (00:01:53) and Core::Name never match.
-        private static readonly Regex Ipv6 = new Regex(
-            "(?<![A-Za-z0-9_:])(?:[0-9a-f]{0,4}(?::[0-9a-f]{0,4})*::[0-9a-f]{0,4}(?::[0-9a-f]{0,4})*|[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){3,7})(?![A-Za-z0-9_:])",
-            Plain | RegexOptions.IgnoreCase);
+        private static readonly Regex Ipv6 = ClientTxt.Js(
+            "(?<![A-Za-z0-9_:])(?:[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4})*::[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{0,4})*|[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){3,7})(?![A-Za-z0-9_:])");
 
-        private static readonly Regex Autoreply = new Regex("^(: (?:AFK|DND) mode is now ON\\.) Autoreply \".*\"$", Plain);
+        private static readonly Regex Autoreply = ClientTxt.Js("^(: (?:AFK|DND) mode is now ON\\.) Autoreply \".*\"$");
 
         private readonly OwnCharacters own;
         private readonly List<SlimSession> sessions = new List<SlimSession>();
@@ -85,6 +82,19 @@ namespace LiveSplit.Quicksilver.Privacy
         /// OwnCharacters must have been fed this line (or the whole log) first.
         /// </summary>
         public string Feed(string raw)
+        {
+            try
+            {
+                return FeedLine(raw);
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                // A line built to make a pattern take too long is not sent.
+                return null;
+            }
+        }
+
+        private string FeedLine(string raw)
         {
             var opening = ClientTxt.SessionOpening(raw);
             if (opening != null)

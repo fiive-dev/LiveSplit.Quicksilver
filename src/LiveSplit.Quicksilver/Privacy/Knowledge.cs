@@ -106,13 +106,21 @@ namespace LiveSplit.Quicksilver.Privacy
                 bool nx = pa[i][0] >= '0' && pa[i][0] <= '9';
                 bool ny = pb[i][0] >= '0' && pb[i][0] <= '9';
                 int c;
-                if (nx && ny) c = double.Parse(pa[i], System.Globalization.CultureInfo.InvariantCulture).CompareTo(double.Parse(pb[i], System.Globalization.CultureInfo.InvariantCulture));
+                if (nx && ny) c = CompareDigits(pa[i], pb[i]);
                 else if (nx) c = -1;
                 else if (ny) c = 1;
-                else c = string.Compare(pa[i], pb[i], StringComparison.OrdinalIgnoreCase);
+                else c = string.Compare(pa[i], pb[i], StringComparison.InvariantCulture);
                 if (c != 0) return Math.Sign(c);
             }
             return 0;
+        }
+
+        /// <summary>Two runs of digits as numbers, of any length.</summary>
+        private static int CompareDigits(string a, string b)
+        {
+            a = a.TrimStart('0');
+            b = b.TrimStart('0');
+            return a.Length != b.Length ? a.Length.CompareTo(b.Length) : string.CompareOrdinal(a, b);
         }
 
         private static readonly Dictionary<string, Dictionary<string, string[]>> Ascendancies = new Dictionary<string, Dictionary<string, string[]>>

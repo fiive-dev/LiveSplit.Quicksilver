@@ -10,12 +10,12 @@ using LiveSplit.Quicksilver.Privacy;
 namespace LiveSplit.Quicksilver.Sending
 {
     /// <summary>
-    /// The only network calls the component makes, both to quicksilver.fiive.dev: the extra deny rules
+    /// The only network calls the component makes, both to quicksilver.exiile.dev: the extra deny rules
     /// (no key) and the lines (with the runner's key).
     /// </summary>
     internal sealed class Site : ILinesClient
     {
-        public const string Origin = "https://quicksilver.fiive.dev";
+        public const string Origin = "https://quicksilver.exiile.dev";
 
         private readonly Func<string> key;
 

@@ -124,7 +124,7 @@ namespace LiveSplit.Quicksilver.Sending
                 blocked = null;
                 Failed = false;
                 Remember();
-                LastResult = "Uploaded at " + DateTime.Now.ToString("HH:mm:ss") + ".";
+                LastResult = "Last uploaded at " + DateTime.Now.ToString("HH:mm:ss") + ".";
             }
             else
             {
@@ -135,7 +135,7 @@ namespace LiveSplit.Quicksilver.Sending
                     blockedCount = session.Kept.Count;
                 }
                 Failed = true;
-                LastResult = "Not uploaded (" + answer.Status + "): " + Json.Message(answer.Body);
+                LastResult = "Couldn't upload (" + answer.Status + "): " + Json.Message(answer.Body);
             }
         }
 

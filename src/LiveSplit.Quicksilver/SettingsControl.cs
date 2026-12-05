@@ -103,7 +103,7 @@ namespace LiveSplit.Quicksilver
             earlier.Margin = new Padding(3, 24, 3, 3);
             Span(layout, earlier, ref row);
             Span(layout, Linked(
-                "This only sends runs from now on. Your Client.txt still holds the runs you played before, often " +
+                "This component only uploads runs while it's in your LiveSplit layout and LiveSplit is open. Your Client.txt still holds the runs you played before, often " +
                 "going back months. Upload the whole file once on quicksilver, and those runs will show up alongside " +
                 "your new ones, so you can see how far you've come.",
                 "Upload the whole file once on quicksilver", "/upload"), ref row);

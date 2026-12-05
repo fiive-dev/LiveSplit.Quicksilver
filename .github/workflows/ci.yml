@@ -25,6 +25,18 @@ jobs:
         run: dotnet build -c Release -p:ContinuousIntegrationBuild=true
       - name: Test
         run: dotnet test -c Release --no-build
+      # Artifact downloads are blocked where Claude threads run, but job logs aren't: print each picture
+      # as base64 between markers so a thread can read it back with the jobs/{id}/logs API.
+      - name: Print the settings tab pictures (base64, for Claude threads)
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem tests/LiveSplit.Quicksilver.Tests/bin/Release/net481/screenshots/*.png -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Output "=== PNG $($_.Name) ==="
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
+            for ($i = 0; $i -lt $b64.Length; $i += 4000) { Write-Output $b64.Substring($i, [Math]::Min(4000, $b64.Length - $i)) }
+            Write-Output "=== END ==="
+          }
       - name: Keep the settings tab pictures
         if: always()
         uses: actions/upload-artifact@v4

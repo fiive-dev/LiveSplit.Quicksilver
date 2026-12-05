@@ -58,9 +58,9 @@ namespace LiveSplit.Quicksilver
 
             Span(layout, Linked(
                 "quicksilver shows where you can improve your campaign time. At each split, reset and finish, this " +
-                "sends quicksilver the latest part of your game's Client.txt log: the record of your run, like the " +
+                "uploads the latest part of your game's Client.txt log to quicksilver: the record of your run, like the " +
                 "zones you entered, your levels and your deaths. Anything personal, like chat, whispers, other " +
-                "players' names and file paths, is removed on this PC before anything is sent.",
+                "players' names and file paths, is removed on this PC before anything is uploaded.",
                 "quicksilver", "/"), ref row);
 
             Span(layout, Heading("LiveSplit key"), ref row);

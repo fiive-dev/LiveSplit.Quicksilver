@@ -10,8 +10,8 @@ using LiveSplit.Quicksilver.Privacy;
 namespace LiveSplit.Quicksilver.Sending
 {
     /// <summary>
-    /// The only network calls the component makes, both to quicksilver.exiile.dev: the extra deny rules
-    /// (no key) and the lines (with the runner's key).
+    /// The only network calls the component makes, all to quicksilver.exiile.dev: the extra deny rules
+    /// (no key), the lines (with the runner's key), and the key check when the settings tab opens.
     /// </summary>
     internal sealed class Site : ILinesClient
     {
@@ -41,6 +41,32 @@ namespace LiveSplit.Quicksilver.Sending
             try
             {
                 using (var body = request.GetRequestStream()) body.Write(bytes, 0, bytes.Length);
+                using (var response = (HttpWebResponse)request.GetResponse()) return Read(response);
+            }
+            catch (WebException e) when (e.Response is HttpWebResponse response)
+            {
+                using (response) return Read(response);
+            }
+            catch (WebException e)
+            {
+                return new Answer { Status = 0, Body = "{\"message\":\"Couldn't reach quicksilver: " + e.Status + "\"}" };
+            }
+        }
+
+        /// <summary>
+        /// Whether the site knows this key: GET /api/livesplit/key with only the key, no lines. 200 = it works,
+        /// 401 = it doesn't (the body says why), 404 = the site can't check keys yet, 0 = no answer.
+        /// </summary>
+        public static Answer CheckKey(string k)
+        {
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
+            var request = (HttpWebRequest)WebRequest.Create(Origin + "/api/livesplit/key");
+            request.Headers[HttpRequestHeader.Authorization] = "Bearer " + k;
+            request.Timeout = 15000;
+            request.AllowAutoRedirect = false;
+            request.UserAgent = "LiveSplit.Quicksilver/" + typeof(Site).Assembly.GetName().Version;
+            try
+            {
                 using (var response = (HttpWebResponse)request.GetResponse()) return Read(response);
             }
             catch (WebException e) when (e.Response is HttpWebResponse response)
@@ -127,6 +153,9 @@ namespace LiveSplit.Quicksilver.Sending
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LiveSplit.Quicksilver", "key.bin");
 
         private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("LiveSplit.Quicksilver key");
+
+        /// <summary>Shaped like a key the site makes: qsk_ and 43 letters, digits, - or _.</summary>
+        public static bool LooksRight(string key) => Regex.IsMatch((key ?? "").Trim(), "^qsk_[A-Za-z0-9_-]{43}$");
 
         public static string Load()
         {

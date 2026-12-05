@@ -2,27 +2,27 @@ using System.Xml;
 
 namespace LiveSplit.Quicksilver
 {
-    /// <summary>What the runner chose, saved in the LiveSplit layout file.</summary>
+    /// <summary>
+    /// What the layout file holds for the component: nothing but a version since 0.2, because the Client.txt
+    /// list and the key are kept for the Windows user instead (see <see cref="ClientTxtFiles"/>).
+    /// </summary>
     public class Settings
     {
-        /// <summary>Full path to the game's Client.txt, or empty when not chosen yet.</summary>
-        public string ClientTxtPath { get; set; } = "";
+        /// <summary>The one Client.txt path a 0.1 layout saved, or empty. Read once, to move it into the list.</summary>
+        public string LegacyClientTxtPath { get; private set; } = "";
 
         public XmlNode ToXml(XmlDocument document)
         {
             var root = document.CreateElement("Settings");
             var version = document.CreateElement("Version");
-            version.InnerText = "1";
+            version.InnerText = "2";
             root.AppendChild(version);
-            var path = document.CreateElement("ClientTxtPath");
-            path.InnerText = ClientTxtPath ?? "";
-            root.AppendChild(path);
             return root;
         }
 
         public void FromXml(XmlNode node)
         {
-            ClientTxtPath = node?["ClientTxtPath"]?.InnerText ?? "";
+            LegacyClientTxtPath = node?["ClientTxtPath"]?.InnerText ?? "";
         }
     }
 }

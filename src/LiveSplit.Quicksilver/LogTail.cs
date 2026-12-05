@@ -30,9 +30,10 @@ namespace LiveSplit.Quicksilver
 
         /// <summary>
         /// The whole lines written since the last read, at most about <paramref name="maxBytes"/> of them at a time, so
-        /// a first read of a years-long log is taken in pieces. Call again until it returns nothing.
+        /// a first read of a years-long log is taken in pieces. Call again until it returns nothing. Reads no
+        /// further than <paramref name="until"/> bytes into the file.
         /// </summary>
-        public List<string> ReadNewLines(int maxBytes = 16 * 1024 * 1024)
+        public List<string> ReadNewLines(int maxBytes = 16 * 1024 * 1024, long until = long.MaxValue)
         {
             var lines = new List<string>();
             if (!File.Exists(path)) return lines;
@@ -44,7 +45,9 @@ namespace LiveSplit.Quicksilver
                 if (stream.Length == offset) return lines;
 
                 stream.Seek(offset, SeekOrigin.Begin);
-                var bytes = new byte[System.Math.Min(stream.Length - offset, maxBytes)];
+                long end = System.Math.Min(stream.Length, until);
+                if (end <= offset) return lines;
+                var bytes = new byte[System.Math.Min(end - offset, maxBytes)];
                 int read = 0;
                 while (read < bytes.Length)
                 {

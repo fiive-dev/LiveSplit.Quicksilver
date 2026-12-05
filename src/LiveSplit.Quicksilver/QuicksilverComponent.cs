@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using System.Xml;
@@ -24,12 +26,14 @@ namespace LiveSplit.Quicksilver
         private SettingsControl control;
 
         // Touched only on the worker thread.
-        private LiveLog log;
-        private string logPath;
-        private Sender sender;
+        private LogFeeds feeds;
         private Func<string, bool> deny;
         private DateTime denyFetched;
         private volatile string key;
+
+        // The runner's Client.txt files: changed on the UI thread, read by the worker.
+        private readonly object pathsLock = new object();
+        private List<string> paths;
 
         private volatile string status = "Nothing sent yet.";
 
@@ -37,6 +41,7 @@ namespace LiveSplit.Quicksilver
         {
             this.state = state;
             key = KeyStore.Load();
+            paths = ClientTxtFiles.Load() ?? new List<string>();
             state.OnSplit += OnSplit;
             state.OnReset += OnReset;
             worker = new Thread(Work) { IsBackground = true, Name = "Quicksilver" };
@@ -73,50 +78,39 @@ namespace LiveSplit.Quicksilver
             foreach (var ended in jobs.GetConsumingEnumerable()) Run(ended);
         }
 
-        /// <summary>Catch up on the log, then send when <paramref name="ended"/> isn't null. Never throws.</summary>
+        /// <summary>
+        /// Follow the runner's Client.txt files, then send what's new when <paramref name="ended"/> isn't null.
+        /// Never throws.
+        /// </summary>
         private void Run(bool? ended)
         {
             try
             {
-                var path = settings.ClientTxtPath;
-                if (string.IsNullOrWhiteSpace(path))
+                var list = Paths();
+                if (list.Count == 0)
                 {
-                    status = "Choose your Client.txt first.";
+                    status = "Add your Client.txt first.";
                     return;
                 }
-                if (deny == null || (DateTime.UtcNow - denyFetched).TotalHours >= 1)
+                if (feeds == null)
                 {
-                    // Until the site's extra rules have arrived once, nothing is read or sent: lines read
-                    // without them would stay in the session's text. Later, a failed refresh keeps the last ones.
-                    var fetched = Site.DenyRules();
-                    if (fetched != null)
-                    {
-                        deny = fetched;
-                        denyFetched = DateTime.UtcNow;
-                    }
-                    if (deny == null)
-                    {
-                        status = "Waiting to reach quicksilver.";
-                        return;
-                    }
+                    int offset = -(int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes;
+                    feeds = new LogFeeds(
+                        path => new Sender(new Site(() => key), offset) { StateFile = ClientTxtFiles.SentStateFile(path) },
+                        message => deny(message));
                 }
-                if (log == null || path != logPath)
+                // Measuring a file reads none of its lines, so new files are taken in before the deny rules arrive.
+                feeds.Track(list);
+                if (!DenyRulesReady()) return;
+                if (ended == null)
                 {
-                    log = new LiveLog(path, message => deny(message));
-                    logPath = path;
-                    sender = new Sender(new Site(() => key), -(int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes)
-                    {
-                        StateFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LiveSplit.Quicksilver", "sent.txt")
-                    };
-                    log.CatchUp();
-                    // Read at load: what's in the log now was played before LiveSplit opened. Read at a
-                    // split (Client.txt was only just chosen): the current session is this run, so send it.
-                    if (ended == null) sender.Start(log);
+                    // At load: what's in the logs now was played before LiveSplit opened. Read the newest one in
+                    // the background now, so the first split doesn't wait on a years-long log.
+                    feeds.ReadNewest();
+                    return;
                 }
-                if (ended == null) return;
-                log.CatchUp();
-                sender.Send(log, ended.Value);
-                status = sender.LastResult;
+                var result = feeds.Send(ended.Value);
+                if (result != null) status = result;
             }
             catch (Exception e)
             {
@@ -125,20 +119,101 @@ namespace LiveSplit.Quicksilver
             }
         }
 
+        /// <summary>
+        /// Until the site's extra rules have arrived once, nothing is read or sent: lines read without them
+        /// would stay in the session's text. Later, a failed hourly refresh keeps the last ones.
+        /// </summary>
+        private bool DenyRulesReady()
+        {
+            if (deny != null && (DateTime.UtcNow - denyFetched).TotalHours < 1) return true;
+            var fetched = Site.DenyRules();
+            if (fetched != null)
+            {
+                deny = fetched;
+                denyFetched = DateTime.UtcNow;
+            }
+            if (deny == null)
+            {
+                status = "Waiting to reach quicksilver.";
+                return false;
+            }
+            return true;
+        }
+
+        private List<string> Paths()
+        {
+            lock (pathsLock) return paths.ToList();
+        }
+
+        private void SavePaths(List<string> list)
+        {
+            list = ClientTxtFiles.Clean(list);
+            lock (pathsLock) paths = list;
+            try
+            {
+                ClientTxtFiles.Save(list);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                status = "Couldn't save the Client.txt list for next time: " + e.Message;
+            }
+            // Measure new files now, so lines written before the next split count as new.
+            Add(null);
+        }
+
+        /// <summary>Client.txt files named in other components' and the autosplitter's settings, and the usual folders.</summary>
+        private List<string> Suggest()
+        {
+            var doc = new XmlDocument();
+            var settings = new List<XmlNode>();
+            void Collect(Func<XmlNode> read)
+            {
+                try
+                {
+                    var node = read();
+                    if (node != null) settings.Add(node);
+                }
+                catch (Exception)
+                {
+                    // Another component's settings failed to save: it just suggests nothing.
+                }
+            }
+            foreach (var c in state.Layout?.Components ?? Enumerable.Empty<IComponent>())
+            {
+                if (ReferenceEquals(c, this)) continue;
+                var component = c;
+                Collect(() => component.GetSettings(doc));
+            }
+            Collect(() => state.Run?.AutoSplitterSettings);
+            var splitter = state.Run?.AutoSplitter;
+            if (splitter != null && splitter.IsActivated && splitter.Component != null && !ReferenceEquals(splitter.Component, this))
+            {
+                Collect(() => splitter.Component.GetSettings(doc));
+            }
+            return Suggestions.Find(settings, Suggestions.StandardPaths(), Paths(), System.IO.File.Exists);
+        }
+
         public override Control GetSettingsControl(LayoutMode mode)
         {
             if (control == null || control.IsDisposed)
             {
-                control = new SettingsControl(settings, () => status, k =>
+                control = new SettingsControl(new SettingsActions
                 {
-                    key = k.Trim();
-                    try
+                    ReadPaths = Paths,
+                    SavePaths = SavePaths,
+                    Suggest = Suggest,
+                    ReadStatus = () => status,
+                    SaveKey = k =>
                     {
-                        KeyStore.Save(k);
-                    }
-                    catch (Exception e)
-                    {
-                        status = "Couldn't save the key for next time: " + e.Message;
+                        key = k.Trim();
+                        try
+                        {
+                            KeyStore.Save(k);
+                        }
+                        catch (Exception e)
+                        {
+                            status = "Couldn't save the key for next time: " + e.Message;
+                        }
                     }
                 });
             }
@@ -150,7 +225,34 @@ namespace LiveSplit.Quicksilver
         public override void SetSettings(XmlNode node)
         {
             settings.FromXml(node);
+            MoveLegacyPath(settings.LegacyClientTxtPath);
             Add(null);
+        }
+
+        /// <summary>
+        /// A 0.1 layout held one Client.txt path. Move it into the list once: only while the list was never
+        /// saved, so a path the runner later removes doesn't come back from an old layout.
+        /// </summary>
+        private void MoveLegacyPath(string legacy)
+        {
+            if (string.IsNullOrWhiteSpace(legacy)) return;
+            lock (pathsLock)
+            {
+                if (System.IO.File.Exists(ClientTxtFiles.ListFile)) return;
+                paths = ClientTxtFiles.Clean(paths.Concat(new[] { legacy }));
+            }
+            try
+            {
+                ClientTxtFiles.Save(Paths());
+                // 0.1 remembered its one file's last send in sent.txt: carry it over so it isn't sent whole again.
+                var old = System.IO.Path.Combine(ClientTxtFiles.Folder, "sent.txt");
+                var now = ClientTxtFiles.SentStateFile(legacy);
+                if (System.IO.File.Exists(old) && !System.IO.File.Exists(now)) System.IO.File.Move(old, now);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                status = "Couldn't save the Client.txt list for next time: " + e.Message;
+            }
         }
 
         public override void Update(IInvalidator invalidator, LiveSplitState state, float width, float height, LayoutMode mode)

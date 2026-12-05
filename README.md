@@ -8,7 +8,9 @@ and finish, so your run is ready to look at when you finish.
 
 ## What it sends
 
-At each split, reset and finish, the new lines of your `Client.txt`, to `quicksilver.exiile.dev` only.
+At each split, reset and finish, the new lines of the `Client.txt` your game is writing to, to
+`quicksilver.exiile.dev` only. You list one `Client.txt` per install you play (PoE1, PoE2, Steam,
+standalone); between splits nothing is read, and at a split only a file that grew is read.
 Before anything leaves your PC, the component removes the same lines the quicksilver upload page
 removes (the code is in `src/LiveSplit.Quicksilver/Privacy/` and is tested against the page's own output):
 
@@ -20,14 +22,19 @@ removes (the code is in `src/LiveSplit.Quicksilver/Privacy/` and is tested again
 
 Every other line is kept, so new kinds of game lines still reach the site. The site can send extra rules
 that remove more lines; it can never make the component send a line it removes. Nothing else leaves
-your PC: no other files, no screenshots, no system details.
+your PC: no other files, no screenshots, no system details. When the settings tab opens, the component
+asks quicksilver whether your key works (only the key is sent).
 
 ## Your key
 
 On quicksilver, open Account → LiveSplit key, press **Make a LiveSplit key**, and paste it into the
 component's settings (Edit Layout → Layout Settings → Quicksilver). The key can only add lines to your
 account. It is kept encrypted for your Windows user, not in the layout file, so sharing a layout never
-shares it. **Reset key** on the Account page cancels it.
+shares it. The list of `Client.txt` files is kept for your Windows user too.
+
+**Add a Client.txt...** offers the files it finds in your other components' settings (the PoE
+autosplitters save theirs) and in the usual Steam and standalone install folders, each with when the
+game last wrote to it. It looks only there, and only when you open it. **Reset key** on the Account page cancels it.
 
 ## Install
 

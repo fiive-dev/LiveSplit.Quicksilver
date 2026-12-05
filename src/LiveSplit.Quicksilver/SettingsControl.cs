@@ -58,14 +58,14 @@ namespace LiveSplit.Quicksilver
 
             Span(layout, Linked(
                 "quicksilver shows where you can improve your campaign time. At each split, reset and finish, this " +
-                "sends quicksilver the latest part of your game's Client.txt log: the record of your run, like the " +
+                "uploads the latest part of your game's Client.txt log to quicksilver: the record of your run, like the " +
                 "zones you entered, your levels and your deaths. Anything personal, like chat, whispers, other " +
-                "players' names and file paths, is removed on this PC before anything is sent.",
+                "players' names and file paths, is removed on this PC before anything is uploaded.",
                 "quicksilver", "/"), ref row);
 
             Span(layout, Heading("LiveSplit key"), ref row);
             Span(layout, Linked(
-                "Your personal key for sending runs to your quicksilver account. Make one on your Account page. " +
+                "Your personal key for uploading runs to your quicksilver account. Make one on your Account page. " +
                 "It's kept for this Windows user only, not in the layout file.",
                 "your Account page", "/account#livesplit"), ref row);
             key.Text = actions.LoadKey();
@@ -103,7 +103,7 @@ namespace LiveSplit.Quicksilver
             earlier.Margin = new Padding(3, 24, 3, 3);
             Span(layout, earlier, ref row);
             Span(layout, Linked(
-                "This only sends runs from now on. Your Client.txt still holds the runs you played before, often " +
+                "This component only uploads runs while it's in your LiveSplit layout and LiveSplit is open. Your Client.txt still holds the runs you played before, often " +
                 "going back months. Upload the whole file once on quicksilver, and those runs will show up alongside " +
                 "your new ones, so you can see how far you've come.",
                 "Upload the whole file once on quicksilver", "/upload"), ref row);

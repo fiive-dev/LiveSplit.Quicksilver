@@ -21,11 +21,11 @@ namespace LiveSplit.Quicksilver.Sending
             slimmer = new Slimmer(owners) { Deny = deny };
         }
 
-        /// <summary>Reads every line written since the last call.</summary>
-        public void CatchUp()
+        /// <summary>Reads every line written since the last call, stopping <paramref name="until"/> bytes into the file.</summary>
+        public void CatchUp(long until = long.MaxValue)
         {
             List<string> lines;
-            while ((lines = tail.ReadNewLines()).Count > 0)
+            while ((lines = tail.ReadNewLines(until: until)).Count > 0)
             {
                 foreach (var raw in lines)
                 {

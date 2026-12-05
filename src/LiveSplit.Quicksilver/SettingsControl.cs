@@ -112,14 +112,14 @@ namespace LiveSplit.Quicksilver
             Span(layout, status, ref row);
 
             Controls.Add(layout);
-            refresh.Tick += (s, e) => status.Text = "Last send: " + actions.ReadStatus();
+            refresh.Tick += (s, e) => status.Text = "Last upload: " + actions.ReadStatus();
             keyPause.Tick += (s, e) =>
             {
                 keyPause.Stop();
                 CheckKey();
             };
             refresh.Start();
-            status.Text = "Last send: " + actions.ReadStatus();
+            status.Text = "Last upload: " + actions.ReadStatus();
 
             // LiveSplit keeps this control between openings of Layout Settings: check again each time it shows.
             VisibleChanged += (s, e) =>

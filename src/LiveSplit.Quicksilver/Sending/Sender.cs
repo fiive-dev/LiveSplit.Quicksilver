@@ -64,7 +64,7 @@ namespace LiveSplit.Quicksilver.Sending
         public bool Failed { get; private set; }
 
         /// <summary>The last thing the site said, for the settings tab.</summary>
-        public string LastResult { get; private set; } = "Nothing sent yet.";
+        public string LastResult { get; private set; } = "Nothing uploaded yet.";
 
         /// <summary>Remember where the log stood when LiveSplit started, so older sessions aren't sent again.</summary>
         public void Start(LiveLog log)
@@ -124,7 +124,7 @@ namespace LiveSplit.Quicksilver.Sending
                 blocked = null;
                 Failed = false;
                 Remember();
-                LastResult = "Sent at " + DateTime.Now.ToString("HH:mm:ss") + ".";
+                LastResult = "Uploaded at " + DateTime.Now.ToString("HH:mm:ss") + ".";
             }
             else
             {
@@ -135,7 +135,7 @@ namespace LiveSplit.Quicksilver.Sending
                     blockedCount = session.Kept.Count;
                 }
                 Failed = true;
-                LastResult = "Not sent (" + answer.Status + "): " + Json.Message(answer.Body);
+                LastResult = "Not uploaded (" + answer.Status + "): " + Json.Message(answer.Body);
             }
         }
 

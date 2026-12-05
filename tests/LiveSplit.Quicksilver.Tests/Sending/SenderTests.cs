@@ -187,7 +187,7 @@ namespace LiveSplit.Quicksilver.Tests.Sending
             sender.Send(log, true);
 
             Assert.That(site.Sent, Has.Count.EqualTo(1));
-            Assert.That(sender.LastResult, Does.StartWith("Not sent (413)"));
+            Assert.That(sender.LastResult, Does.StartWith("Not uploaded (413)"));
         }
 
         [Test]

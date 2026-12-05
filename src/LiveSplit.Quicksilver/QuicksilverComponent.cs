@@ -36,7 +36,7 @@ namespace LiveSplit.Quicksilver
         private readonly object pathsLock = new object();
         private List<string> paths;
 
-        private volatile string status = "Nothing sent yet.";
+        private volatile string status = "Nothing uploaded yet.";
 
         public QuicksilverComponent(LiveSplitState state)
         {

@@ -61,8 +61,8 @@ namespace LiveSplit.Quicksilver.Tests
                 SavePaths = p => paths = p,
                 Check = Check,
                 ReadStatus = () => setup == "reset key"
-                    ? "Not sent (401): This LiveSplit key was reset. Make a new one on your Account page (PoE2 · Steam)."
-                    : setup == "first time" ? "Add your Client.txt first." : "Sent at 22:41:07 (PoE2 · Steam).",
+                    ? "Not uploaded (401): This LiveSplit key was reset. Make a new one on your Account page (PoE2 · Steam)."
+                    : setup == "first time" ? "Add your Client.txt first." : "Uploaded at 22:41:07 (PoE2 · Steam).",
                 LoadKey = () => setup == "first time" ? "" : GoodKey,
                 SaveKey = k => { },
                 CheckKey = k => setup == "reset key"

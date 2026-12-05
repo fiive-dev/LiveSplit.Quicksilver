@@ -10,7 +10,7 @@
     <Company>fiive</Company>
     <Product>LiveSplit.Quicksilver</Product>
     <Copyright>Copyright (c) 2026 fiive</Copyright>
-    <Version>0.0.1</Version>
+    <Version>0.1.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>

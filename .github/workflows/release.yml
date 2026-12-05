@@ -1,16 +1,50 @@
 name: Release
 
-# Push a tag like v0.1.0. This builds the DLL, checks it, and opens a DRAFT release with the DLL
-# and its checksum. A person reads the draft and presses Publish; nothing goes out on its own.
+# A release starts from a pull request that changes <Version> in Directory.Build.props.
+# When it merges, this builds the DLL at that commit, checks it, and opens a DRAFT release
+# v<Version> with the DLL and its checksum. A person reads the draft and presses Publish,
+# which creates the tag; nothing goes out on its own. A version that already has a release
+# (draft or published) is skipped, so other changes to the file don't make a second one.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [Directory.Build.props]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      new: ${{ steps.read.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::<Version> in Directory.Build.props should look like 1.2.3, not '$version'."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "::notice::v$version already has a release or tag, so no new draft."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: version
+    if: needs.version.outputs.new == 'true'
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
@@ -25,8 +59,7 @@ jobs:
       - name: Build and test
         shell: pwsh
         run: |
-          $version = "${{ github.ref_name }}".TrimStart("v")
-          dotnet build -c Release -p:ContinuousIntegrationBuild=true -p:Version=$version
+          dotnet build -c Release -p:ContinuousIntegrationBuild=true
           if ($LASTEXITCODE -ne 0) { exit 1 }
           dotnet test -c Release --no-build
       - uses: actions/upload-artifact@v4
@@ -36,7 +69,7 @@ jobs:
           if-no-files-found: error
 
   draft:
-    needs: build
+    needs: [version, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -58,7 +91,8 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
         run: |
-          gh release create "${{ github.ref_name }}" out/LiveSplit.Quicksilver.dll out/SHA256SUMS.txt \
-            --draft --title "${{ github.ref_name }}" \
+          gh release create "$TAG" out/LiveSplit.Quicksilver.dll out/SHA256SUMS.txt \
+            --draft --target "$GITHUB_SHA" --title "$TAG" \
             --notes "SHA-256 of LiveSplit.Quicksilver.dll: $(cut -d' ' -f1 out/SHA256SUMS.txt)"

@@ -27,8 +27,8 @@ asks quicksilver whether your key works (only the key is sent).
 
 ## Your key
 
-On quicksilver, open Account → LiveSplit key, press **Make a LiveSplit key**, and paste it into the
-component's settings (Edit Layout → Layout Settings → Quicksilver). The key can only add lines to your
+On quicksilver, open Account → LiveSplit key, press **Make a LiveSplit key**, and paste it into
+**quicksilver key** in the component's settings (Edit Layout → Layout Settings → Quicksilver). The key can only add lines to your
 account. It is kept encrypted for your Windows user, not in the layout file, so sharing a layout never
 shares it. The list of `Client.txt` files is kept for your Windows user too.
 

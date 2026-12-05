@@ -29,7 +29,7 @@ namespace LiveSplit.Quicksilver.Sending
         public Answer Post(string json)
         {
             var k = key();
-            if (string.IsNullOrEmpty(k)) return new Answer { Status = 401, Body = "{\"message\":\"Paste your LiveSplit key in the settings first.\"}" };
+            if (string.IsNullOrEmpty(k)) return new Answer { Status = 401, Body = "{\"message\":\"Paste your quicksilver key in the settings first.\"}" };
             var request = (HttpWebRequest)WebRequest.Create(Origin + "/api/livesplit/lines");
             request.Method = "POST";
             request.ContentType = "application/json";

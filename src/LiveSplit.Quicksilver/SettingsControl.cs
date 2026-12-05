@@ -23,7 +23,7 @@ namespace LiveSplit.Quicksilver
     }
 
     /// <summary>
-    /// The Layout Settings tab: the LiveSplit key (checked with the site when the tab opens), the runner's
+    /// The Layout Settings tab: the quicksilver key (checked with the site when the tab opens), the runner's
     /// Client.txt files (each checked when the tab opens), and what was sent last. Built in code, no designer file.
     /// </summary>
     public class SettingsControl : UserControl
@@ -63,9 +63,9 @@ namespace LiveSplit.Quicksilver
                 "players' names and file paths, is removed on this PC before anything is uploaded.",
                 "quicksilver", "/"), ref row);
 
-            Span(layout, Heading("LiveSplit key"), ref row);
+            Span(layout, Heading("quicksilver key"), ref row);
             Span(layout, Linked(
-                "Your personal key for uploading runs to your quicksilver account. Make one on your Account page. " +
+                "Your personal key for uploading runs to your quicksilver account. Paste the key from your Account page on quicksilver. " +
                 "It's kept for this Windows user only, not in the layout file.",
                 "your Account page", "/account#livesplit"), ref row);
             key.Text = actions.LoadKey();
@@ -245,7 +245,7 @@ namespace LiveSplit.Quicksilver
             }
             if (!KeyStore.LooksRight(k))
             {
-                SetKeyState(Bad, "✗ That isn't a whole LiveSplit key. Copy it again from your Account page.");
+                SetKeyState(Bad, "✗ That isn't a whole key. Copy it again from your Account page on quicksilver.");
                 return;
             }
             SetKeyState(SystemColors.GrayText, "Checking the key...");

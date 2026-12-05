@@ -25,6 +25,13 @@ jobs:
         run: dotnet build -c Release -p:ContinuousIntegrationBuild=true
       - name: Test
         run: dotnet test -c Release --no-build
+      - name: Keep the settings tab pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/LiveSplit.Quicksilver.Tests/bin/Release/net481/screenshots/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: dll

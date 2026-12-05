@@ -20,6 +20,8 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # only so `gh release view` can see unpublished drafts
     outputs:
       version: ${{ steps.read.outputs.version }}
       new: ${{ steps.read.outputs.new }}

@@ -174,8 +174,8 @@ namespace LiveSplit.Quicksilver.Tests.Sending
             System.Threading.Thread.Sleep(50);
             Write(poe2, "OPEN", Load("G1_1"));
 
-            Assert.That(feeds.Send(false), Does.StartWith("Not sent (503)"));
-            Assert.That(feeds.Send(false), Does.StartWith("Sent at"));
+            Assert.That(feeds.Send(false), Does.StartWith("Couldn't upload (503)"));
+            Assert.That(feeds.Send(false), Does.StartWith("Last uploaded at"));
             Assert.That(failing.Calls, Is.EqualTo(2));
         }
 

@@ -36,7 +36,9 @@ namespace LiveSplit.Quicksilver
         private readonly object pathsLock = new object();
         private List<string> paths;
 
-        private volatile string status = "Nothing sent yet.";
+        private volatile string status = Status.Ready;
+        // The last upload's result, shown again when files are added back after the list was emptied.
+        private volatile string lastUpload;
 
         public QuicksilverComponent(LiveSplitState state)
         {
@@ -90,11 +92,8 @@ namespace LiveSplit.Quicksilver
             try
             {
                 var list = Paths();
-                if (list.Count == 0)
-                {
-                    status = "Add your Client.txt first.";
-                    return;
-                }
+                status = Status.ForFiles(status, list.Count > 0, lastUpload);
+                if (list.Count == 0) return;
                 if (feeds == null)
                 {
                     int offset = -(int)TimeZoneInfo.Local.GetUtcOffset(DateTime.Now).TotalMinutes;
@@ -114,7 +113,7 @@ namespace LiveSplit.Quicksilver
                     return;
                 }
                 var result = feeds.Send(ended.Value);
-                if (result != null) status = result;
+                if (result != null) status = lastUpload = result;
             }
             catch (Exception e)
             {

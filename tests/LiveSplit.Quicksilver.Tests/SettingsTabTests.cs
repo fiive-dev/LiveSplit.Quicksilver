@@ -61,12 +61,12 @@ namespace LiveSplit.Quicksilver.Tests
                 SavePaths = p => paths = p,
                 Check = Check,
                 ReadStatus = () => setup == "reset key"
-                    ? "Not sent (401): This LiveSplit key was reset. Make a new one on your Account page (PoE2 · Steam)."
-                    : setup == "first time" ? "Add your Client.txt first." : "Sent at 22:41:07 (PoE2 · Steam).",
+                    ? "Couldn't upload (401): This LiveSplit key no longer works. It may have been removed or replaced. Make a new one on your Account page (PoE2 · Steam)."
+                    : setup == "first time" ? Status.NoFiles : "Last uploaded at 22:41:07 (PoE2 · Steam).",
                 LoadKey = () => setup == "first time" ? "" : GoodKey,
                 SaveKey = k => { },
                 CheckKey = k => setup == "reset key"
-                    ? new Answer { Status = 401, Body = "{\"message\":\"This LiveSplit key was reset. Make a new one on your Account page.\"}" }
+                    ? new Answer { Status = 401, Body = "{\"message\":\"This LiveSplit key no longer works. It may have been removed or replaced. Make a new one on your Account page.\"}" }
                     : new Answer { Status = 200, Body = "{\"ok\":true}" },
                 Now = () => Now
             };

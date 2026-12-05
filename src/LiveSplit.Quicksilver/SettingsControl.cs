@@ -65,7 +65,7 @@ namespace LiveSplit.Quicksilver
 
             Span(layout, Heading("LiveSplit key"), ref row);
             Span(layout, Linked(
-                "Your personal key for sending runs to your quicksilver account. Make one on your Account page. " +
+                "Your personal key for uploading runs to your quicksilver account. Make one on your Account page. " +
                 "It's kept for this Windows user only, not in the layout file.",
                 "your Account page", "/account#livesplit"), ref row);
             key.Text = actions.LoadKey();

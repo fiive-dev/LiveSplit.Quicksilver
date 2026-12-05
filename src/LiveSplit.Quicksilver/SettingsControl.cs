@@ -9,7 +9,7 @@ namespace LiveSplit.Quicksilver
         private readonly Settings settings;
         private readonly TextBox path = new TextBox();
         private readonly TextBox key = new TextBox { UseSystemPasswordChar = true };
-        private readonly Label status = new Label { AutoSize = true, Anchor = AnchorStyles.Left };
+        private readonly Label status = new Label { AutoSize = true, Dock = DockStyle.Fill };
         private readonly Func<string> readStatus;
         private readonly Timer refresh = new Timer { Interval = 1000 };
 
@@ -18,7 +18,11 @@ namespace LiveSplit.Quicksilver
             this.settings = settings;
             this.readStatus = readStatus;
 
-            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, AutoSize = true, Padding = new Padding(7) };
+            // LiveSplit adds this control to its tab page as it is, without sizing it, so on its own it
+            // would stay at the default 150 x 150 and squash everything. Filling the page fixes that.
+            Dock = DockStyle.Fill;
+
+            var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, Padding = new Padding(7) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -44,11 +48,13 @@ namespace LiveSplit.Quicksilver
 
             var note = new Label
             {
-                Text = "At each split, reset and finish, your new Client.txt lines go to quicksilver, with chat, whispers,\n" +
-                       "other players' names and file paths taken out on this PC first. The key is kept for your Windows\n" +
+                Text = "At each split, reset and finish, your new Client.txt lines go to quicksilver, with chat, whispers, " +
+                       "other players' names and file paths taken out on this PC first. The key is kept for your Windows " +
                        "user only, not in the layout file.",
+                // AutoSize plus Dock.Fill in a table cell wraps the text to the page's width.
                 AutoSize = true,
-                Anchor = AnchorStyles.Left
+                Dock = DockStyle.Fill,
+                Margin = new Padding(3, 9, 3, 6)
             };
             layout.Controls.Add(note, 0, 2);
             layout.SetColumnSpan(note, 3);

@@ -1,8 +1,8 @@
 # LiveSplit.Quicksilver
 
 A [LiveSplit](https://livesplit.org) component for Path of Exile runners. It sends your
-`Client.txt` campaign lines to [quicksilver](https://quicksilver.exiile.dev) at each split and
-reset, so your run is ready to look at when you finish.
+`Client.txt` campaign lines to [quicksilver](https://quicksilver.exiile.dev) at each split, reset
+and finish, so your run is ready to look at when you finish.
 
 > **Testing version.** A few runners are trying it before Path of Exile 2's 1.0 launch.
 

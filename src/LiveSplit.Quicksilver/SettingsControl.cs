@@ -58,8 +58,9 @@ namespace LiveSplit.Quicksilver
 
             Span(layout, Linked(
                 "quicksilver shows where you can improve your campaign time. At each split, reset and finish, this " +
-                "sends the new lines of the Client.txt your game is writing to, with chat, whispers, other players' " +
-                "names and file paths taken out on this PC first.",
+                "sends quicksilver the latest part of your game's Client.txt log: the record of your run, like the " +
+                "zones you entered, your levels and your deaths. Anything personal, like chat, whispers, other " +
+                "players' names and file paths, is removed on this PC before anything is sent.",
                 "quicksilver", "/"), ref row);
 
             Span(layout, Heading("LiveSplit key"), ref row);
@@ -97,9 +98,15 @@ namespace LiveSplit.Quicksilver
             var addRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0) };
             addRow.Controls.Add(add);
             Span(layout, addRow, ref row);
+            // A separate step from listing files, so it gets its own heading and more room above.
+            var earlier = Heading("Runs you played before");
+            earlier.Margin = new Padding(3, 24, 3, 3);
+            Span(layout, earlier, ref row);
             Span(layout, Linked(
-                "Runs from before you added this? Upload a whole Client.txt on quicksilver.",
-                "Upload a whole Client.txt on quicksilver", "/upload"), ref row);
+                "This only sends runs from now on. Your Client.txt still holds the runs you played before, often " +
+                "going back months. Upload the whole file once on quicksilver, and those runs will show up alongside " +
+                "your new ones, so you can see how far you've come.",
+                "Upload the whole file once on quicksilver", "/upload"), ref row);
 
             status.Margin = new Padding(3, 12, 3, 3);
             Span(layout, status, ref row);

@@ -14,6 +14,8 @@ namespace LiveSplit.Quicksilver
     internal sealed class AddClientTxtDialog : Form
     {
         private readonly Func<string, FileCheck> check;
+        private readonly Dictionary<string, FileCheck> checks = new Dictionary<string, FileCheck>(StringComparer.OrdinalIgnoreCase);
+        private readonly Font bold;
         private readonly Func<DateTime> now;
         private readonly List<string> found;
         private readonly HashSet<string> ticked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -30,6 +32,7 @@ namespace LiveSplit.Quicksilver
             this.check = check;
             this.now = now ?? (() => DateTime.Now);
             found = suggestions.ToList();
+            bold = new Font(Font, FontStyle.Bold);
 
             Text = "Add a Client.txt";
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -42,7 +45,7 @@ namespace LiveSplit.Quicksilver
             Padding = new Padding(9);
 
             var newest = found
-                .Select(p => (path: p, result: check(p)))
+                .Select(p => (path: p, result: Checked(p)))
                 .Where(x => x.result.Ok)
                 .OrderByDescending(x => x.result.Written)
                 .FirstOrDefault();
@@ -68,7 +71,7 @@ namespace LiveSplit.Quicksilver
             scroll.Controls.Add(browseRow);
             scroll.Controls.Add(rows);
             scroll.Controls.Add(hint);
-            scroll.Controls.Add(new Label { Text = "Found on this PC", AutoSize = true, Dock = DockStyle.Top, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 0, 3, 4) });
+            scroll.Controls.Add(new Label { Text = "Found on this PC", AutoSize = true, Dock = DockStyle.Top, Font = bold, Margin = new Padding(3, 0, 3, 4) });
 
             Controls.Add(scroll);
             Controls.Add(buttons);
@@ -84,7 +87,7 @@ namespace LiveSplit.Quicksilver
             int row = 0;
             foreach (var path in found)
             {
-                var result = check(path);
+                var result = Checked(path);
                 var box = new CheckBox { Checked = ticked.Contains(path), AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 6, 3, 3) };
                 var p = path;
                 box.CheckedChanged += (s, e) =>
@@ -95,7 +98,7 @@ namespace LiveSplit.Quicksilver
                 };
                 rows.Controls.Add(box, 0, row);
                 rows.SetRowSpan(box, 2);
-                rows.Controls.Add(new Label { Text = ClientTxtFiles.Name(path), AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 3, 3, 0) }, 1, row);
+                rows.Controls.Add(new Label { Text = ClientTxtFiles.Name(path), AutoSize = true, Font = bold, Margin = new Padding(3, 3, 3, 0) }, 1, row);
                 rows.Controls.Add(new Label { Text = result.Text(now()), AutoSize = true, ForeColor = SystemColors.GrayText, Anchor = AnchorStyles.Right, Margin = new Padding(3, 3, 3, 0) }, 2, row);
                 var pathLabel = new Label { Text = path, AutoSize = true, Dock = DockStyle.Fill, ForeColor = SystemColors.GrayText, Margin = new Padding(3, 0, 3, 6) };
                 rows.Controls.Add(pathLabel, 1, row + 1);
@@ -110,6 +113,19 @@ namespace LiveSplit.Quicksilver
                 : "No Client.txt in your autosplitter's settings or the usual install folders. Browse to the logs folder inside your Path of Exile install.";
             browse.Text = found.Count > 0 ? "Browse for another..." : "Browse...";
             add.Enabled = ticked.Count > 0;
+        }
+
+        // Each file is opened once per window: a slow drive shouldn't make the window slower each rebuild.
+        private FileCheck Checked(string path)
+        {
+            if (!checks.TryGetValue(path, out var result)) checks[path] = result = check(path);
+            return result;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) bold.Dispose();
+            base.Dispose(disposing);
         }
 
         private void Browse(object sender, EventArgs e)

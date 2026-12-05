@@ -56,7 +56,17 @@ namespace LiveSplit.Quicksilver
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             int row = 0;
 
-            layout.Controls.Add(new Label { Text = "LiveSplit key:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, row);
+            Span(layout, Linked(
+                "quicksilver shows where you can improve your campaign time. At each split, reset and finish, this " +
+                "sends the new lines of the Client.txt your game is writing to, with chat, whispers, other players' " +
+                "names and file paths taken out on this PC first.",
+                "quicksilver", "/"), ref row);
+
+            Span(layout, Heading("LiveSplit key"), ref row);
+            Span(layout, Linked(
+                "Your personal key for sending runs to your quicksilver account. Make one on your Account page. " +
+                "It's kept for this Windows user only, not in the layout file.",
+                "your Account page", "/account#livesplit"), ref row);
             key.Text = actions.LoadKey();
             key.TextChanged += (s, e) =>
             {
@@ -64,14 +74,18 @@ namespace LiveSplit.Quicksilver
                 keyPause.Stop();
                 keyPause.Start();
             };
-            layout.Controls.Add(key, 1, row);
+            layout.Controls.Add(key, 0, row);
+            layout.SetColumnSpan(key, 2);
             var open = new Button { Text = "Get a key...", AutoSize = true };
-            open.Click += (s, e) => System.Diagnostics.Process.Start(Sending.Site.Origin + "/account#livesplit");
+            open.Click += (s, e) => OpenSite("/account#livesplit");
             layout.Controls.Add(open, 2, row);
             row++;
             Span(layout, keyState, ref row);
 
-            Span(layout, new Label { Text = "Client.txt files", AutoSize = true, Dock = DockStyle.Fill, Font = bold, Margin = new Padding(3, 9, 3, 3) }, ref row);
+            Span(layout, Heading("Client.txt files"), ref row);
+            Span(layout, Note(
+                "Add the Client.txt of each Path of Exile install you play: PoE1 or PoE2, Steam or standalone. " +
+                "They're remembered for this Windows user, and at each split only the one your game is writing to is read."), ref row);
             files.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             files.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             files.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -83,17 +97,11 @@ namespace LiveSplit.Quicksilver
             var addRow = new FlowLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(0) };
             addRow.Controls.Add(add);
             Span(layout, addRow, ref row);
+            Span(layout, Linked(
+                "Runs from before you added this? Upload a whole Client.txt on quicksilver.",
+                "Upload a whole Client.txt on quicksilver", "/upload"), ref row);
 
-            Span(layout, new Label
-            {
-                Text = "At each split, reset and finish, the new lines of whichever Client.txt your game is writing to go to " +
-                       "quicksilver, with chat, whispers, other players' names and file paths taken out on this PC first. " +
-                       "The key and this list are kept for your Windows user only, not in the layout file.",
-                // AutoSize plus Dock.Fill in a table cell wraps the text to the page's width.
-                AutoSize = true,
-                Dock = DockStyle.Fill,
-                Margin = new Padding(3, 9, 3, 6)
-            }, ref row);
+            status.Margin = new Padding(3, 12, 3, 3);
             Span(layout, status, ref row);
 
             Controls.Add(layout);
@@ -112,6 +120,35 @@ namespace LiveSplit.Quicksilver
                 if (Visible) RefreshChecks();
             };
             RefreshChecks();
+        }
+
+        private Label Heading(string text) =>
+            new Label { Text = text, AutoSize = true, Dock = DockStyle.Fill, Font = bold, Margin = new Padding(3, 12, 3, 3) };
+
+        // AutoSize plus Dock.Fill in a table cell wraps the text to the page's width.
+        private static Label Note(string text) =>
+            new Label { Text = text, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 0, 3, 6) };
+
+        /// <summary>A note whose <paramref name="link"/> words open that page of quicksilver in the browser.</summary>
+        private static LinkLabel Linked(string text, string link, string page)
+        {
+            var label = new LinkLabel { Text = text, AutoSize = true, Dock = DockStyle.Fill, Margin = new Padding(3, 0, 3, 6) };
+            label.Links.Clear();
+            label.Links.Add(text.IndexOf(link, StringComparison.Ordinal), link.Length, page);
+            label.LinkClicked += (s, e) => OpenSite((string)e.Link.LinkData);
+            return label;
+        }
+
+        private static void OpenSite(string page)
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(Sending.Site.Origin + page);
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException)
+            {
+                // No browser to open: nothing else to do.
+            }
         }
 
         private static void Span(TableLayoutPanel layout, Control control, ref int row)
@@ -156,7 +193,8 @@ namespace LiveSplit.Quicksilver
                 remove.Click += (s, e) =>
                 {
                     actions.SavePaths(actions.ReadPaths().Where(x => !string.Equals(x, p, StringComparison.OrdinalIgnoreCase)).ToList());
-                    Rebuild();
+                    // Not inside this button's own click: rebuilding disposes it.
+                    BeginInvoke((Action)Rebuild);
                 };
                 files.Controls.Add(remove, 3, row);
                 files.SetRowSpan(remove, 2);
@@ -239,6 +277,13 @@ namespace LiveSplit.Quicksilver
         {
             keyState.ForeColor = colour;
             keyState.Text = text;
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            // A check that answered before there was a window to show it in: ask again.
+            if (keyState.Text.StartsWith("Checking", StringComparison.Ordinal)) CheckKey();
         }
 
         protected override void Dispose(bool disposing)

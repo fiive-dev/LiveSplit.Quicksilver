@@ -27,6 +27,7 @@ namespace LiveSplit.Quicksilver
 
         // Touched only on the worker thread.
         private LogFeeds feeds;
+        private bool readAhead;
         private Func<string, bool> deny;
         private DateTime denyFetched;
         private volatile string key;
@@ -46,6 +47,8 @@ namespace LiveSplit.Quicksilver
             state.OnReset += OnReset;
             worker = new Thread(Work) { IsBackground = true, Name = "Quicksilver" };
             worker.Start();
+            // Measure the files now: a component added to a running layout gets no SetSettings call first.
+            Add(null);
         }
 
         public override string ComponentName => "Quicksilver";
@@ -104,9 +107,10 @@ namespace LiveSplit.Quicksilver
                 if (!DenyRulesReady()) return;
                 if (ended == null)
                 {
-                    // At load: what's in the logs now was played before LiveSplit opened. Read the newest one in
-                    // the background now, so the first split doesn't wait on a years-long log.
-                    feeds.ReadNewest();
+                    // Once, at load: what's in the logs now was played before LiveSplit opened. Read the newest
+                    // one in the background now, so the first split doesn't wait on a years-long log.
+                    if (!readAhead) feeds.ReadNewest();
+                    readAhead = true;
                     return;
                 }
                 var result = feeds.Send(ended.Value);

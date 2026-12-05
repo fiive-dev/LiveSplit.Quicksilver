@@ -60,6 +60,9 @@ namespace LiveSplit.Quicksilver.Sending
             this.utcOffsetMinutes = utcOffsetMinutes;
         }
 
+        /// <summary>True when the last send was turned down or got no answer, so the next split tries again.</summary>
+        public bool Failed { get; private set; }
+
         /// <summary>The last thing the site said, for the settings tab.</summary>
         public string LastResult { get; private set; } = "Nothing sent yet.";
 
@@ -119,6 +122,7 @@ namespace LiveSplit.Quicksilver.Sending
                 sentCount = session.Kept.Count;
                 sentPrint = print;
                 blocked = null;
+                Failed = false;
                 Remember();
                 LastResult = "Sent at " + DateTime.Now.ToString("HH:mm:ss") + ".";
             }
@@ -130,6 +134,7 @@ namespace LiveSplit.Quicksilver.Sending
                     blocked = session;
                     blockedCount = session.Kept.Count;
                 }
+                Failed = true;
                 LastResult = "Not sent (" + answer.Status + "): " + Json.Message(answer.Body);
             }
         }

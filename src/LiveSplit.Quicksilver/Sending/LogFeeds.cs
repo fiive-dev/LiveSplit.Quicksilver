@@ -19,6 +19,7 @@ namespace LiveSplit.Quicksilver.Sending
             public string Path;
             public string Name;
             public long Baseline;
+            public DateTime TrackedAt;
             public long Seen;
             public LiveLog Log;
             public Sender Sender;
@@ -57,17 +58,24 @@ namespace LiveSplit.Quicksilver.Sending
             foreach (var path in wanted)
             {
                 if (feeds.ContainsKey(path)) continue;
-                long length = Math.Max(0, Length(path));
-                feeds[path] = new Feed { Path = path, Name = ClientTxtFiles.Name(path), Baseline = length, Seen = length };
+                // A file that isn't there yet gets measured once it appears (-1 until then).
+                long length = Length(path);
+                feeds[path] = new Feed { Path = path, Name = ClientTxtFiles.Name(path), Baseline = length, Seen = length, TrackedAt = DateTime.UtcNow };
             }
         }
 
         /// <summary>At load: give the most recently written file its first read now, so the first split is quick.</summary>
         public void ReadNewest()
         {
+            var newest = Newest(feeds.Values.Where(f => f.Log == null && f.Baseline >= 0));
+            if (newest != null) Open(newest);
+        }
+
+        private static Feed Newest(IEnumerable<Feed> candidates)
+        {
             Feed newest = null;
             DateTime newestTime = DateTime.MinValue;
-            foreach (var f in feeds.Values.Where(f => f.Log == null))
+            foreach (var f in candidates)
             {
                 try
                 {
@@ -83,7 +91,7 @@ namespace LiveSplit.Quicksilver.Sending
                 {
                 }
             }
-            if (newest != null) Open(newest);
+            return newest;
         }
 
         /// <summary>
@@ -94,9 +102,15 @@ namespace LiveSplit.Quicksilver.Sending
         public string Send(bool ended)
         {
             var lengths = feeds.Values.ToDictionary(f => f, f => Length(f.Path));
+            foreach (var f in feeds.Values.Where(f => f.Baseline < 0 && lengths[f] >= 0)) MeasureLate(f, lengths[f]);
             var grown = feeds.Values.Where(f => lengths[f] >= 0 && lengths[f] != f.Seen).ToList();
-            // A reset or finish with nothing new written still ends the run on the site: tell the file sent last.
-            if (grown.Count == 0 && ended && lastSent != null) grown.Add(lastSent);
+            // A reset or finish with nothing new written still ends the run on the site: tell the file sent
+            // last, or after a restart the most recently written one (its sender remembers what it sent).
+            if (grown.Count == 0 && ended)
+            {
+                var last = lastSent ?? Newest(feeds.Values.Where(f => f.Baseline >= 0));
+                if (last != null) grown.Add(last);
+            }
 
             string result = null;
             foreach (var f in grown)
@@ -105,16 +119,36 @@ namespace LiveSplit.Quicksilver.Sending
                 if (f.Log == null)
                 {
                     // Shorter than at the first look: the game started a new file, all of it is new.
-                    if (length < f.Baseline) f.Baseline = 0;
+                    if (length >= 0 && length < f.Baseline) f.Baseline = 0;
                     Open(f);
                 }
                 f.Log.CatchUp();
-                if (length >= 0) f.Seen = length;
                 f.Sender.Send(f.Log, ended);
+                // A send the site turned down is tried again at the next split, even if nothing new is written.
+                if (length >= 0 && !f.Sender.Failed) f.Seen = length;
                 lastSent = f;
                 result = f.Sender.LastResult.TrimEnd('.') + " (" + f.Name + ").";
             }
             return result;
+        }
+
+        /// <summary>
+        /// A file that wasn't there when it was first followed: new since then (the game made it) means all of
+        /// it is new; otherwise it was only unreachable, and what it holds now is history.
+        /// </summary>
+        private static void MeasureLate(Feed f, long length)
+        {
+            DateTime created;
+            try
+            {
+                created = File.GetCreationTimeUtc(f.Path);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException)
+            {
+                created = DateTime.MinValue;
+            }
+            f.Baseline = created > f.TrackedAt ? 0 : length;
+            f.Seen = f.Baseline;
         }
 
         private void Open(Feed f)

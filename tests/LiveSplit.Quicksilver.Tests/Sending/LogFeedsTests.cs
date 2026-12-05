@@ -107,6 +107,7 @@ namespace LiveSplit.Quicksilver.Tests.Sending
         public void A_reset_tells_the_file_sent_last_that_the_run_ended()
         {
             feeds.Track(new[] { poe1, poe2 });
+            System.Threading.Thread.Sleep(50);
             Write(poe2, "OPEN", Load("G1_1"));
             feeds.Send(false);
             Write(poe1, "OPEN", Load("1_1_1"));
@@ -132,6 +133,61 @@ namespace LiveSplit.Quicksilver.Tests.Sending
             Assert.That(feeds.Send(false), Is.Null);
             Assert.That(site.Sent, Is.Empty);
             Assert.That(feeds.Count, Is.EqualTo(1));
+        }
+    
+
+        [Test]
+        public void A_file_the_game_creates_after_it_was_listed_is_new_from_its_first_line()
+        {
+            feeds.Track(new[] { poe2 });
+            System.Threading.Thread.Sleep(50);
+            Write(poe2, "OPEN", Load("G1_1"));
+
+            feeds.Send(false);
+
+            Assert.That(site.Sent, Has.Count.EqualTo(1));
+            Assert.That(site.Sent[0], Does.Contain("G1_1"));
+        }
+
+        [Test]
+        public void A_file_that_was_only_unreachable_when_listed_keeps_its_history()
+        {
+            var away = poe2 + ".away";
+            Write(poe2, "OPEN", Load("G1_1"));
+            File.SetCreationTimeUtc(poe2, System.DateTime.UtcNow.AddDays(-30));
+            File.Move(poe2, away);
+            feeds.Track(new[] { poe2 });
+            File.Move(away, poe2);
+
+            Assert.That(feeds.Send(false), Is.Null, "what it held is history");
+            Write(poe2, Load("G1_2"));
+            feeds.Send(false);
+            Assert.That(site.Sent, Has.Count.EqualTo(1), "its session goes once it grows");
+        }
+
+        [Test]
+        public void A_send_the_site_turned_down_is_tried_again_at_the_next_split()
+        {
+            var failing = new FailingOnceSite();
+            feeds = new LogFeeds(path => new Sender(failing, 0), message => false);
+            feeds.Track(new[] { poe2 });
+            System.Threading.Thread.Sleep(50);
+            Write(poe2, "OPEN", Load("G1_1"));
+
+            Assert.That(feeds.Send(false), Does.StartWith("Not sent (503)"));
+            Assert.That(feeds.Send(false), Does.StartWith("Sent at"));
+            Assert.That(failing.Calls, Is.EqualTo(2));
+        }
+
+        private sealed class FailingOnceSite : ILinesClient
+        {
+            public int Calls;
+
+            public Answer Post(string json)
+            {
+                Calls++;
+                return Calls == 1 ? new Answer { Status = 503, Body = "{\"message\":\"busy\"}" } : new Answer { Status = 200, Body = "{}" };
+            }
         }
     }
 }

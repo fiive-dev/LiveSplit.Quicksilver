@@ -43,6 +43,8 @@ namespace LiveSplit.Quicksilver
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(470, 300);
             Padding = new Padding(9);
+            // A label docked in a plain panel doesn't wrap on its own: cap its width so it does.
+            hint.MaximumSize = new Size(ClientSize.Width - Padding.Horizontal - SystemInformation.VerticalScrollBarWidth - 6, 0);
 
             var newest = found
                 .Select(p => (path: p, result: Checked(p)))

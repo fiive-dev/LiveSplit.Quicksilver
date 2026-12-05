@@ -111,8 +111,10 @@ namespace LiveSplit.Quicksilver
             rows.ResumeLayout();
 
             hint.Text = found.Count > 0
-                ? "From your autosplitter's settings and the usual install folders. Tick the ones you play."
-                : "No Client.txt in your autosplitter's settings or the usual install folders. Browse to the logs folder inside your Path of Exile install.";
+                ? "We looked in your autosplitter's settings and the usual Steam and standalone folders, and found these. " +
+                  "Nothing was read or sent. Tick the ones you play."
+                : "We looked in your autosplitter's settings and the usual Steam and standalone folders, but didn't find a " +
+                  "Client.txt. Nothing was read or sent. You'll find it in the logs folder inside your Path of Exile install.";
             browse.Text = found.Count > 0 ? "Browse for another..." : "Browse...";
             add.Enabled = ticked.Count > 0;
         }
